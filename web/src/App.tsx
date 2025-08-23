@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Cl, cvToHex } from '@stacks/transactions'
+import Auth from './components/Auth'
+import AccountSettings from './components/AccountSettings'
 
 const DEVNET_RPC = 'http://localhost:20443'; // Clarinet Simnet HTTP API
 const SIGNER_URL = 'http://localhost:8788'; // Local signer server
 
 function App() {
-  const [activeTab, setActiveTab] = useState<'marketplace' | 'studio' | 'admin'>('marketplace')
+  const [activeTab, setActiveTab] = useState<'marketplace' | 'studio' | 'admin' | 'account'>('marketplace')
   const [error, setError] = useState<string | null>(null)
   const [deployer] = useState<string>('ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM')
   const [buyer] = useState<string>('ST2JHG361ZXG51QTKY2NQCVBPPRRE2KZB1HR05NNC')
@@ -138,6 +140,10 @@ function App() {
   const [editingTemplate, setEditingTemplate] = useState<any>(null)
   const [templateModalMode, setTemplateModalMode] = useState<'create' | 'edit' | 'view'>('create')
 
+  // Authentication state
+  const [user, setUser] = useState<any>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+
   // Set favicon when component mounts
   useEffect(() => {
     const setFavicon = () => {
@@ -203,6 +209,24 @@ function App() {
     const timer = setTimeout(setFavicon, 100);
     
     return () => clearTimeout(timer);
+  }, []);
+
+  // Initialize demo users if none exist
+  useEffect(() => {
+    const savedUsers = localStorage.getItem('licensio_users');
+    if (!savedUsers || JSON.parse(savedUsers).length === 0) {
+      const demoUsers = [
+        {
+          id: 'demo_user_1',
+          email: 'demo@licensio.com',
+          username: 'demo_user',
+          isEmailVerified: true,
+          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 7 days ago
+          lastLogin: new Date()
+        }
+      ];
+      localStorage.setItem('licensio_users', JSON.stringify(demoUsers));
+    }
   }, []);
 
   const contractId = `${deployer}.ip-licensing-v2`
@@ -397,6 +421,28 @@ function App() {
     setLicenseTemplate({ name: '', duration: '', terms: '' });
   };
 
+  // Authentication functions
+  const handleAuthSuccess = (authenticatedUser: any) => {
+    setUser(authenticatedUser);
+    setIsAuthenticated(true);
+  };
+
+  const handleSignOut = () => {
+    setUser(null);
+    setIsAuthenticated(false);
+    localStorage.removeItem('licensio_user');
+    setActiveTab('marketplace');
+  };
+
+  const handleUserUpdate = (updatedUser: any) => {
+    setUser(updatedUser);
+  };
+
+  // Show authentication page if not authenticated
+  if (!isAuthenticated) {
+    return <Auth onAuthSuccess={handleAuthSuccess} />;
+  }
+
   if (error) return (
     <div style={{ 
       padding: '2vh', 
@@ -582,26 +628,42 @@ function App() {
               >
                 🎨 Creator Studio
               </button>
-              <button 
-                onClick={() => setActiveTab('admin')}
-                style={{
-                  padding: '1vh 2vw',
-                  border: activeTab === 'admin' ? '0.2vh solid #ff6b6b' : '0.2vh solid transparent',
-                  background: activeTab === 'admin' ? 'rgba(255,107,107,0.1)' : 'transparent',
-                  color: activeTab === 'admin' ? '#ff6b6b' : '#ffffff',
-                  borderRadius: '2vh',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  fontSize: 'min(2.5vw, 14px)',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                ⚙️ Admin
-              </button>
+                                        <button 
+                            onClick={() => setActiveTab('admin')}
+                            style={{
+                              padding: '1vh 2vw',
+                              border: activeTab === 'admin' ? '0.2vh solid #ff6b6b' : '0.2vh solid transparent',
+                              background: activeTab === 'admin' ? 'rgba(255,107,107,0.1)' : 'transparent',
+                              color: activeTab === 'admin' ? '#ff6b6b' : '#ffffff',
+                              borderRadius: '2vh',
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease',
+                              fontSize: 'min(2.5vw, 14px)',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            ⚙️ Admin
+                          </button>
+                          <button 
+                            onClick={() => setActiveTab('account')}
+                            style={{
+                              padding: '1vh 2vw',
+                              border: activeTab === 'account' ? '0.2vh solid #00ff88' : '0.2vh solid transparent',
+                              background: activeTab === 'account' ? 'rgba(0,255,136,0.1)' : 'transparent',
+                              color: activeTab === 'account' ? '#00ff88' : '#ffffff',
+                              borderRadius: '2vh',
+                              cursor: 'pointer',
+                              transition: 'all 0.3s ease',
+                              fontSize: 'min(2.5vw, 14px)',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            👤 {user?.username || 'Account'}
+                          </button>
             </div>
           </div>
           <div style={{ fontSize: 'min(2vw, 0.9rem)', color: '#888', whiteSpace: 'nowrap' }}>
-            Network: Simnet | Block: 60 | API: {DEVNET_RPC.replace('http://localhost:', 'Port:')}
+            Network: Simnet | Block: 60 | API: {DEVNET_RPC.replace('http://localhost:', 'Port:')} | User: {user?.username}
           </div>
         </div>
                         </header>
@@ -647,8 +709,19 @@ function App() {
                           textAlign: 'center',
                           lineHeight: '1.2'
                         }}>
-                          Discover & License IP on Licensio
+                          Welcome back, {user?.username}! 👋
                         </h2>
+                        <h3 style={{ 
+                          fontSize: 'min(4vw, 1.8rem)', 
+                          marginBottom: '1vh',
+                          background: 'linear-gradient(45deg, #8b5cf6, #00ff88)',
+                          WebkitBackgroundClip: 'text',
+                          WebkitTextFillColor: 'transparent',
+                          textAlign: 'center',
+                          lineHeight: '1.2'
+                        }}>
+                          Discover & License IP on Licensio
+                        </h3>
                         <p style={{ 
                           textAlign: 'center', 
                           color: '#888', 
@@ -1699,6 +1772,15 @@ function App() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Account Settings Tab */}
+        {activeTab === 'account' && (
+          <AccountSettings 
+            user={user}
+            onUserUpdate={handleUserUpdate}
+            onSignOut={handleSignOut}
+          />
         )}
 
         {/* Transaction Log */}
