@@ -97,11 +97,7 @@ function App() {
     type: 'music',
     title: '',
     description: '',
-    price: '',
-    creatorName: '',
-    creatorUsername: '',
-    creatorAvatar: '🎨',
-    creatorBio: ''
+    price: ''
   })
   
   const [licenseTemplate, setLicenseTemplate] = useState({
@@ -1001,6 +997,25 @@ function App() {
                     };
                   }
                   
+                  // If no creator found but IP has creator info, create a basic creator object
+                  if (!creator && ip.creatorId && ip.creatorName) {
+                    creator = {
+                      id: ip.creatorId,
+                      username: ip.creatorUsername || ip.creatorName.toLowerCase().replace(/\s+/g, '_'),
+                      displayName: ip.creatorName,
+                      avatar: ip.creatorAvatar || '🎨',
+                      bio: ip.creatorBio || 'Creative professional passionate about quality IP creation.',
+                      joinDate: new Date(),
+                      totalSales: 0,
+                      totalRevenue: 0,
+                      averageRating: 5.0,
+                      totalReviews: 0,
+                      verified: false,
+                      specialties: [ip.type.charAt(0).toUpperCase() + ip.type.slice(1)],
+                      socialLinks: {}
+                    };
+                  }
+                  
                   return (
                     <div key={ip.id} className="marketplace-card" style={{
                       background: 'rgba(255,255,255,0.05)',
@@ -1339,106 +1354,57 @@ function App() {
                   />
                 </div>
 
-                {/* Creator Information Section */}
-                <div style={{ 
-                  background: 'rgba(139,92,246,0.1)', 
-                  borderRadius: '1vh', 
-                  padding: '2vh', 
-                  marginBottom: '2vh',
-                  border: '0.1vh solid rgba(139,92,246,0.3)'
-                }}>
-                  <h4 style={{ color: '#8b5cf6', marginBottom: '1.5vh', fontSize: 'min(3vw, 1.1rem)' }}>👤 Creator Information</h4>
-                  
-                  <div style={{ marginBottom: '1.5vh' }}>
-                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Name</label>
-                    <input
-                      type="text"
-                      placeholder="Your display name..."
-                      value={newIP.creatorName || ''}
-                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorName: e.target.value }))}
-                      style={{
-                        width: '100%',
-                        padding: '1.2vh',
-                        borderRadius: '1vh',
-                        border: '0.2vh solid #8b5cf6',
-                        background: 'rgba(0,0,0,0.7)',
-                        color: '#ffffff',
-                        fontSize: 'min(2.5vw, 14px)',
-                        boxSizing: 'border-box'
-                      }}
-                    />
+                {/* Creator Profile Notice */}
+                {(!user || !user.creatorName || !user.creatorUsername) ? (
+                  <div style={{ 
+                    background: 'rgba(255,107,107,0.1)', 
+                    padding: '2vh', 
+                    borderRadius: '1vh', 
+                    marginBottom: '2vh',
+                    textAlign: 'center',
+                    border: '0.1vh solid rgba(255,107,107,0.3)'
+                  }}>
+                    <p style={{ color: '#ff6b6b', margin: '0 0 1vh 0', fontSize: 'min(2.5vw, 14px)' }}>
+                      ⚠️ Creator Profile Required
+                    </p>
+                    <p style={{ color: '#ccc', margin: 0, fontSize: 'min(2vw, 12px)' }}>
+                      Please set up your creator profile in Account Settings before uploading IPs
+                    </p>
                   </div>
-
-                  <div style={{ marginBottom: '1.5vh' }}>
-                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Username</label>
-                    <input
-                      type="text"
-                      placeholder="Your username..."
-                      value={newIP.creatorUsername || ''}
-                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorUsername: e.target.value }))}
-                      style={{
-                        width: '100%',
-                        padding: '1.2vh',
-                        borderRadius: '1vh',
-                        border: '0.2vh solid #8b5cf6',
-                        background: 'rgba(0,0,0,0.7)',
-                        color: '#ffffff',
-                        fontSize: 'min(2.5vw, 14px)',
-                        boxSizing: 'border-box'
-                      }}
-                    />
+                ) : (
+                  <div style={{ 
+                    background: 'rgba(0,255,136,0.1)', 
+                    padding: '2vh', 
+                    borderRadius: '1vh', 
+                    marginBottom: '2vh',
+                    textAlign: 'center',
+                    border: '0.1vh solid rgba(0,255,136,0.3)'
+                  }}>
+                    <p style={{ color: '#00ff88', margin: '0 0 1vh 0', fontSize: 'min(2.5vw, 14px)' }}>
+                      ✅ Creator Profile Ready
+                    </p>
+                    <p style={{ color: '#ccc', margin: 0, fontSize: 'min(2vw, 12px)' }}>
+                      Your IPs will be displayed with your creator profile: {user.creatorName} (@{user.creatorUsername})
+                    </p>
                   </div>
-
-                  <div style={{ marginBottom: '1.5vh' }}>
-                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Avatar (Emoji)</label>
-                    <input
-                      type="text"
-                      placeholder="🎨 (emoji character)"
-                      value={newIP.creatorAvatar || ''}
-                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorAvatar: e.target.value }))}
-                      style={{
-                        width: '100%',
-                        padding: '1.2vh',
-                        borderRadius: '1vh',
-                        border: '0.2vh solid #8b5cf6',
-                        background: 'rgba(0,0,0,0.7)',
-                        color: '#ffffff',
-                        fontSize: 'min(2.5vw, 14px)',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ marginBottom: '1.5vh' }}>
-                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Bio</label>
-                    <textarea
-                      placeholder="Brief description about yourself..."
-                      rows={2}
-                      value={newIP.creatorBio || ''}
-                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorBio: e.target.value }))}
-                      style={{
-                        width: '100%',
-                        padding: '1.2vh',
-                        borderRadius: '1vh',
-                        border: '0.2vh solid #8b5cf6',
-                        background: 'rgba(0,0,0,0.7)',
-                        color: '#ffffff',
-                        resize: 'vertical',
-                        fontSize: 'min(2.5vw, 14px)',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-                  </div>
-                </div>
+                )}
 
                 <button 
                   onClick={() => {
-                    if (!newIP.title || !newIP.description || !newIP.price || !newIP.creatorName || !newIP.creatorUsername) {
-                      setTxLog(prev => prev + '\n[Error] Please fill in all required fields including creator information before uploading')
+                    if (!newIP.title || !newIP.description || !newIP.price) {
+                      setTxLog(prev => prev + '\n[Error] Please fill in all required fields before uploading')
                       return
                     }
                     
-                    // Create new IP object with creator info
+                    // Check if user has creator profile set up
+                    if (!user || !user.creatorName || !user.creatorUsername) {
+                      setTxLog(prev => prev + '\n[Error] Please set up your creator profile in Account Settings before uploading IPs')
+                      setSuccessMessage('❌ Please set up your creator profile first!')
+                      setTimeout(() => setSuccessMessage(null), 5000)
+                      return
+                    }
+                    
+                    // Create new IP object with creator info from user profile
                     const newIPObject = {
                       id: sampleIPs.length + 1,
                       type: newIP.type as 'music' | 'art' | 'code' | 'writing',
@@ -1449,18 +1415,18 @@ function App() {
                       tags: ['Commercial Use'],
                       licenses: 0,
                       revenue: 0,
-                      // Add creator information
-                      creatorId: `creator_${Date.now()}`,
-                      creatorName: newIP.creatorName,
-                      creatorUsername: newIP.creatorUsername,
-                      creatorAvatar: newIP.creatorAvatar || '🎨',
-                      creatorBio: newIP.creatorBio || 'Creative professional passionate about quality IP creation.'
+                      // Add creator information from user profile
+                      creatorId: user.id,
+                      creatorName: user.creatorName,
+                      creatorUsername: user.creatorUsername,
+                      creatorAvatar: user.creatorAvatar || '🎨',
+                      creatorBio: user.creatorBio || 'Creative professional passionate about quality IP creation.'
                     }
                     
                     // Create demo work entry for this new IP (so it shows ratings)
                     const newDemoWork = {
                       id: `work_${Date.now()}`,
-                      creatorId: newIPObject.creatorId,
+                      creatorId: user.id,
                       title: newIP.title,
                       type: newIP.type,
                       description: newIP.description,
@@ -1478,25 +1444,21 @@ function App() {
                     setLocalDemoWorks(prev => [...prev, newDemoWork])
                     
                     // Log the action
-                    setTxLog(prev => prev + `\n[Success] New IP uploaded: ${newIP.title} (${newIP.type}) by ${newIP.creatorName} for ${newIP.price} STX`)
+                    setTxLog(prev => prev + `\n[Success] New IP uploaded: ${newIP.title} (${newIP.type}) by ${user.creatorName} for ${newIP.price} STX`)
                     
                     // Reset form
                     setNewIP({ 
                       type: 'music', 
                       title: '', 
                       description: '', 
-                      price: '',
-                      creatorName: '',
-                      creatorUsername: '',
-                      creatorAvatar: '🎨',
-                      creatorBio: ''
+                      price: ''
                     })
                     
                     // Show success message
                     setTxLog(prev => prev + '\n[Info] New IP is now available in the marketplace with creator profile!')
                     
                     // Show temporary success notification
-                    setSuccessMessage(`🎉 "${newIP.title}" by ${newIP.creatorName} successfully uploaded to marketplace!`)
+                    setSuccessMessage(`🎉 "${newIP.title}" by ${user.creatorName} successfully uploaded to marketplace!`)
                     setTimeout(() => setSuccessMessage(null), 5000) // Hide after 5 seconds
                   }}
                   style={{
@@ -2467,9 +2429,9 @@ function App() {
                                   boxSizing: 'border-box'
                                 }}
                               />
-                            </div>
+                                            </div>
 
-                            <button
+                <button
                               onClick={templateModalMode === 'create' ? createLicenseTemplate : updateLicenseTemplate}
                               style={{
                                 width: '100%',

@@ -45,6 +45,17 @@ export interface SecureUser {
       notifications: boolean;
     };
   };
+  // Creator profile fields
+  creatorName?: string;
+  creatorUsername?: string;
+  creatorAvatar?: string;
+  creatorBio?: string;
+  creatorSpecialties?: string[];
+  creatorWebsite?: string;
+  creatorTwitter?: string;
+  creatorLinkedin?: string;
+  creatorGithub?: string;
+  creatorInstagram?: string;
 }
 
 export interface UserSession {
@@ -282,7 +293,18 @@ export class UserDataManager {
           language: 'en',
           notifications: true
         }
-      }
+      },
+      // Initialize creator profile fields with empty values
+      creatorName: undefined,
+      creatorUsername: undefined,
+      creatorAvatar: undefined,
+      creatorBio: undefined,
+      creatorSpecialties: [],
+      creatorWebsite: undefined,
+      creatorTwitter: undefined,
+      creatorLinkedin: undefined,
+      creatorGithub: undefined,
+      creatorInstagram: undefined
     };
 
     // Store user securely
@@ -366,7 +388,7 @@ export class UserDataManager {
     return null;
   }
 
-  static resetPassword(token: string, newPassword: string): boolean {
+  static async resetPassword(token: string, newPassword: string): Promise<boolean> {
     const users = this.getAllUsers();
     const user = users.find(u => u.passwordResetToken === token);
     
@@ -374,13 +396,17 @@ export class UserDataManager {
       return false;
     }
     
-    return PasswordSecurity.hashPassword(newPassword).then(passwordHash => {
+    try {
+      const passwordHash = await PasswordSecurity.hashPassword(newPassword);
       user.passwordHash = passwordHash;
       user.passwordResetToken = undefined;
       user.passwordResetExpiry = undefined;
       
       return this.updateUser(user);
-    });
+    } catch (error) {
+      console.error('Password reset failed:', error);
+      return false;
+    }
   }
 
   private static getAllUsers(): SecureUser[] {
