@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Cl, cvToHex } from '@stacks/transactions'
+// import { Cl, cvToHex } from '@stacks/transactions'
 import Auth from './components/Auth'
 import AccountSettings from './components/AccountSettings'
+import ReviewSystem from './components/ReviewSystem'
+import CreatorProfile from './components/CreatorProfile'
+import { demoCreators, demoCreatorWorks, demoReviews, getWorksByCreator, getReviewsByProduct, getCreatorByWork } from './data/demoData'
 
 const DEVNET_RPC = 'http://localhost:20443'; // Clarinet Simnet HTTP API
 const SIGNER_URL = 'http://localhost:8788'; // Local signer server
@@ -17,50 +20,65 @@ function App() {
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000])
   
   // Sample IP data for filtering - now mutable so new IPs can be added
-  const [sampleIPs, setSampleIPs] = useState([
+  const [sampleIPs, setSampleIPs] = useState<Array<{
+    id: number
+    type: string
+    title: string
+    description: string
+    price: number
+    duration: string
+    tags: string[]
+    licenses: number
+    revenue: number
+    creatorId?: string
+    creatorName?: string
+    creatorUsername?: string
+    creatorAvatar?: string
+    creatorBio?: string
+  }>>([
     {
       id: 1,
       type: 'music',
-      title: 'Epic Battle Theme',
-      description: 'Orchestral composition perfect for gaming, film, and media projects. Includes commercial rights for 1 year.',
-      price: 500,
+      title: 'Epic Adventure Soundtrack',
+      description: 'Full orchestral soundtrack perfect for games, films, and dramatic content. Includes 15 tracks with commercial rights for 1 year.',
+      price: 399,
       duration: '1 year',
-      tags: ['Commercial Use'],
-      licenses: 3,
-      revenue: 1500
+      tags: ['Commercial Use', 'Orchestral'],
+      licenses: 23,
+      revenue: 9177
     },
     {
       id: 2,
       type: 'code',
-      title: 'Smart Contract Template',
-      description: 'Reusable smart contract framework for DeFi applications. Includes documentation and testing suite.',
-      price: 200,
+      title: 'E-commerce Platform Template',
+      description: 'Complete e-commerce platform built with React, Node.js, and MongoDB. Production-ready code with documentation.',
+      price: 599,
       duration: 'Unlimited',
-      tags: ['Commercial Use'],
-      licenses: 8,
-      revenue: 1600
+      tags: ['Commercial Use', 'Full Stack'],
+      licenses: 14,
+      revenue: 8386
     },
     {
       id: 3,
       type: 'art',
-      title: 'Digital Art Collection',
-      description: 'Unique digital artwork collection with commercial licensing rights. Perfect for branding and marketing.',
-      price: 300,
+      title: 'Modern Brand Identity Kit',
+      description: 'Complete brand identity package including logo, color palette, typography, and brand guidelines.',
+      price: 299,
       duration: '2 years',
-      tags: ['Commercial Use', 'Exclusive'],
-      licenses: 5,
-      revenue: 1500
+      tags: ['Commercial Use', 'Branding'],
+      licenses: 12,
+      revenue: 3588
     },
     {
       id: 4,
       type: 'writing',
-      title: 'Content Marketing Guide',
-      description: 'Comprehensive guide to content marketing strategies. Includes templates and case studies.',
-      price: 150,
+      title: 'Marketing Copy Templates',
+      description: 'Collection of 25 proven marketing copy templates for various industries and campaigns.',
+      price: 79,
       duration: 'Unlimited',
       tags: ['Educational', 'Commercial Use'],
-      licenses: 12,
-      revenue: 1800
+      licenses: 16,
+      revenue: 1264
     }
   ])
   
@@ -79,7 +97,11 @@ function App() {
     type: 'music',
     title: '',
     description: '',
-    price: ''
+    price: '',
+    creatorName: '',
+    creatorUsername: '',
+    creatorAvatar: '🎨',
+    creatorBio: ''
   })
   
   const [licenseTemplate, setLicenseTemplate] = useState({
@@ -143,6 +165,14 @@ function App() {
   // Authentication state
   const [user, setUser] = useState<any>(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  
+  // Review system state
+  const [, setReviews] = useState(demoReviews)
+  const [localDemoWorks, setLocalDemoWorks] = useState(demoCreatorWorks)
+  const [selectedProduct, setSelectedProduct] = useState<any>(null)
+  const [showReviews, setShowReviews] = useState(false)
+  const [selectedCreator, setSelectedCreator] = useState<any>(null)
+  const [showCreatorProfile, setShowCreatorProfile] = useState(false)
 
   // Set favicon when component mounts
   useEffect(() => {
@@ -232,26 +262,25 @@ function App() {
   const contractId = `${deployer}.ip-licensing-v2`
 
   // Helper function for API calls with better error handling
-  const makeAPICall = async (url: string, options: RequestInit = {}) => {
-    try {
-      const response = await fetch(url, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      return await response.json();
-    } catch (error: any) {
-      const errorMsg = error?.message || String(error);
-      throw new Error(`API call failed: ${errorMsg}`);
-    }
-  };
+  // const makeAPICall = async (url: string, options: RequestInit = {}) => {
+  //   try {
+  //     const response = await fetch(url, {
+  //       ...options,
+  //       headers: {
+  //       'Content-Type': 'application/json',
+  //       ...options.headers
+  //     }
+  //   });
+  //   
+  //   if (!response.status}: ${response.statusText}`);
+  //   }
+  //   
+  //   return await response.json();
+  // } catch (error: any) {
+  //   const errorMsg = error?.message || String(error);
+  //   throw new Error(`API call failed: ${errorMsg}`);
+  // }
+  // };
 
   // Function to handle IP licensing
   const handleLicenseIP = async (ip: any) => {
@@ -436,6 +465,45 @@ function App() {
 
   const handleUserUpdate = (updatedUser: any) => {
     setUser(updatedUser);
+  };
+  
+  // Review system functions
+  const handleReviewSubmit = (review: any) => {
+    const newReview = {
+      ...review,
+      id: `review_${Date.now()}`,
+      date: new Date(),
+      helpful: 0,
+      verified: true
+    };
+    setReviews(prev => [...prev, newReview]);
+    setTxLog(prev => prev + `\n[Review] New review submitted for ${selectedProduct?.title}`);
+  };
+  
+  const handleShowReviews = (product: any) => {
+    setSelectedProduct(product);
+    setShowReviews(true);
+  };
+  
+  const handleShowCreatorProfile = (creator: any) => {
+    setSelectedCreator(creator);
+    setShowCreatorProfile(true);
+  };
+  
+  const handleWorkClick = (workId: string) => {
+    const work = demoCreatorWorks.find(w => w.id === workId);
+    if (work) {
+      setSelectedProduct(work);
+      setShowReviews(true);
+    }
+  };
+  
+  const handleContactCreator = (creatorId: string) => {
+    const creator = demoCreators.find(c => c.id === creatorId);
+    if (creator) {
+      setTxLog(prev => prev + `\n[Contact] Contacting creator: ${creator.displayName} (@${creator.username})`);
+      // In a real app, this would open a contact form or messaging system
+    }
   };
 
   // Show authentication page if not authenticated
@@ -811,6 +879,88 @@ function App() {
               </div>
             </div>
 
+            {/* Featured Creators Section */}
+            <div style={{ marginBottom: '4vh' }}>
+              <h3 style={{ 
+                color: '#ffffff', 
+                marginBottom: '2vh', 
+                fontSize: 'min(4vw, 1.8rem)',
+                textAlign: 'center'
+              }}>
+                🌟 Featured Creators
+              </h3>
+              <div style={{ 
+                display: 'flex',
+                gap: '2vh',
+                flexWrap: 'wrap',
+                justifyContent: 'center'
+              }}>
+                {demoCreators.slice(0, 3).map((creator) => (
+                  <div
+                    key={creator.id}
+                    onClick={() => handleShowCreatorProfile(creator)}
+                    style={{
+                      background: 'rgba(255,255,255,0.05)',
+                      borderRadius: '1.5vh',
+                      padding: '2vh',
+                      border: '0.1vh solid rgba(139,92,246,0.3)',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      minWidth: '25vh',
+                      textAlign: 'center',
+                      // Hover effects would be handled with CSS in a real app
+                    }}
+                  >
+                    <div style={{
+                      width: '8vh',
+                      height: '8vh',
+                      borderRadius: '50%',
+                      background: `linear-gradient(45deg, #00ff88, #8b5cf6)`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 'min(4vw, 20px)',
+                      fontWeight: 'bold',
+                      color: '#000',
+                      margin: '0 auto 1vh auto'
+                    }}>
+                      {creator.avatar}
+                    </div>
+                    <h4 style={{ color: '#ffffff', margin: '0 0 0.5vh 0', fontSize: 'min(3vw, 14px)' }}>
+                      {creator.displayName}
+                    </h4>
+                    <p style={{ color: '#8b5cf6', margin: '0 0 0.5vh 0', fontSize: 'min(2vw, 10px)' }}>
+                      @{creator.username}
+                    </p>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5vh', marginBottom: '0.5vh' }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <span
+                          key={star}
+                          style={{
+                            fontSize: 'min(2vw, 10px)',
+                            color: star <= creator.averageRating ? '#00ff88' : '#666'
+                          }}
+                        >
+                          ★
+                        </span>
+                      ))}
+                      <span style={{ color: '#ccc', fontSize: 'min(1.5vw, 8px)' }}>
+                        {creator.averageRating.toFixed(1)}
+                      </span>
+                    </div>
+                    <div style={{ color: '#666', fontSize: 'min(1.5vw, 8px)' }}>
+                      {creator.totalSales} sales • {creator.totalReviews} reviews
+                    </div>
+                    {creator.verified && (
+                      <div style={{ color: '#00ff88', fontSize: 'min(1.5vw, 8px)', marginTop: '0.5vh' }}>
+                        ✓ Verified Creator
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Dynamic IP Listings */}
             <div style={{ 
               display: 'flex',
@@ -821,69 +971,227 @@ function App() {
               alignItems: 'stretch'
             }}>
               {filteredIPs.length > 0 ? (
-                filteredIPs.map((ip) => (
-                                                <div key={ip.id} className="marketplace-card" style={{
-                                background: 'rgba(255,255,255,0.05)',
-                                borderRadius: '2vh',
-                                padding: '2.5vh',
-                                border: '0.1vh solid rgba(139,92,246,0.3)',
-                                transition: 'transform 0.3s ease',
-                                cursor: 'pointer',
-                                height: 'fit-content',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                minHeight: 'min(50vh, 300px)',
-                                flex: '1 1 350px',
-                                minWidth: '300px',
-                                maxWidth: '450px'
-                              }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5vh', flexWrap: 'wrap', gap: '1vh' }}>
-                      <span style={{ 
-                        background: ip.type === 'music' ? '#8b5cf6' : 
-                                   ip.type === 'art' ? '#00ff88' : 
-                                   ip.type === 'code' ? '#ff6b6b' : '#8b5cf6', 
-                        padding: '0.5vh 1.5vh', 
-                        borderRadius: '1.5vh', 
-                        fontSize: 'min(2.5vw, 12px)' 
-                      }}>
-                        {ip.type === 'music' ? '🎵 Music' : 
-                         ip.type === 'art' ? '🎨 Art' : 
-                         ip.type === 'code' ? '💻 Code' : '✍️ Writing'}
-                      </span>
-                      <span style={{ color: '#00ff88', fontSize: 'min(3vw, 1.2rem)', fontWeight: 'bold' }}>${ip.price}</span>
+                filteredIPs.map((ip) => {
+                  // Find corresponding demo work for ratings and creator info
+                  const demoWork = localDemoWorks.find(work => 
+                    work.title.toLowerCase().includes(ip.title.toLowerCase()) ||
+                    ip.title.toLowerCase().includes(work.title.toLowerCase())
+                  );
+                  
+                  // Get creator info for this work
+                  let creator = null;
+                  if (demoWork) {
+                    creator = getCreatorByWork(demoWork.id);
+                  } else if (ip.creatorId && ip.creatorName) {
+                    // For new IPs with embedded creator info, create a creator object
+                    creator = {
+                      id: ip.creatorId,
+                      username: ip.creatorUsername || ip.creatorName.toLowerCase().replace(/\s+/g, '_'),
+                      displayName: ip.creatorName,
+                      avatar: ip.creatorAvatar || '🎨',
+                      bio: ip.creatorBio || 'Creative professional passionate about quality IP creation.',
+                      joinDate: new Date(),
+                      totalSales: 0,
+                      totalRevenue: 0,
+                      averageRating: 5.0,
+                      totalReviews: 0,
+                      verified: false,
+                      specialties: [ip.type.charAt(0).toUpperCase() + ip.type.slice(1)],
+                      socialLinks: {}
+                    };
+                  }
+                  
+                  return (
+                    <div key={ip.id} className="marketplace-card" style={{
+                      background: 'rgba(255,255,255,0.05)',
+                      borderRadius: '2vh',
+                      padding: '2.5vh',
+                      border: '0.1vh solid rgba(139,92,246,0.3)',
+                      transition: 'transform 0.3s ease',
+                      cursor: 'pointer',
+                      height: 'fit-content',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      minHeight: 'min(50vh, 300px)',
+                      flex: '1 1 350px',
+                      minWidth: '300px',
+                      maxWidth: '450px'
+                    }}>
+                      {/* Product Header with Type and Price */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5vh', flexWrap: 'wrap', gap: '1vh' }}>
+                        <span style={{ 
+                          background: ip.type === 'music' ? '#8b5cf6' : 
+                                     ip.type === 'art' ? '#00ff88' : 
+                                     ip.type === 'code' ? '#ff6b6b' : '#8b5cf6', 
+                          padding: '0.5vh 1.5vh', 
+                          borderRadius: '1.5vh', 
+                          fontSize: 'min(2.5vw, 12px)' 
+                        }}>
+                          {ip.type === 'music' ? '🎵 Music' : 
+                           ip.type === 'art' ? '🎨 Art' : 
+                           ip.type === 'code' ? '💻 Code' : '✍️ Writing'}
+                        </span>
+                        <span style={{ color: '#00ff88', fontSize: 'min(3vw, 1.2rem)', fontWeight: 'bold' }}>${ip.price}</span>
+                      </div>
+                      
+                      {/* Product Title */}
+                      <h3 style={{ margin: '0 0 1vh 0', color: '#ffffff', fontSize: 'min(3.5vw, 1.3rem)' }}>{ip.title}</h3>
+                      
+                      {/* Creator Info Section */}
+                      {creator && (
+                        <div style={{ 
+                          background: 'rgba(139,92,246,0.1)', 
+                          borderRadius: '1vh', 
+                          padding: '1.5vh', 
+                          marginBottom: '1.5vh',
+                          border: '0.1vh solid rgba(139,92,246,0.3)'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '1vh', marginBottom: '0.8vh' }}>
+                            <div style={{
+                              width: '3vh',
+                              height: '3vh',
+                              borderRadius: '50%',
+                              background: `linear-gradient(45deg, #00ff88, #8b5cf6)`,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 'min(2vw, 10px)',
+                              fontWeight: 'bold',
+                              color: '#000'
+                            }}>
+                              {creator.avatar}
+                            </div>
+                            <div>
+                              <div style={{ color: '#ffffff', fontSize: 'min(2.5vw, 12px)', fontWeight: 'bold' }}>
+                                {creator.displayName}
+                              </div>
+                              <div style={{ color: '#8b5cf6', fontSize: 'min(2vw, 10px)' }}>
+                                @{creator.username}
+                              </div>
+                            </div>
+                            {creator.verified && (
+                              <span style={{ color: '#00ff88', fontSize: 'min(1.5vw, 8px)' }}>
+                                ✓ Verified
+                              </span>
+                            )}
+                          </div>
+                          
+                          {/* Creator Stats */}
+                          <div style={{ display: 'flex', gap: '2vh', fontSize: 'min(1.8vw, 9px)', color: '#ccc' }}>
+                            <span>{creator.totalSales} sales</span>
+                            <span>{creator.totalRevenue > 1000 ? `$${(creator.totalRevenue/1000).toFixed(1)}k` : `$${creator.totalRevenue}`} revenue</span>
+                            <span>{creator.averageRating.toFixed(1)}★ avg rating</span>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Rating Display */}
+                      {demoWork && (
+                        <div style={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: '1vh', 
+                          marginBottom: '1vh',
+                          background: 'rgba(0,255,136,0.1)',
+                          padding: '1vh',
+                          borderRadius: '0.8vh',
+                          border: '0.1vh solid rgba(0,255,136,0.3)'
+                        }}>
+                          <div style={{ display: 'flex', gap: '0.2vh' }}>
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <span
+                                key={star}
+                                style={{
+                                  fontSize: 'min(2.5vw, 12px)',
+                                  color: star <= demoWork.rating ? '#00ff88' : '#666'
+                                }}
+                              >
+                                ★
+                              </span>
+                            ))}
+                          </div>
+                          <span style={{ color: '#00ff88', fontSize: 'min(2vw, 10px)', fontWeight: 'bold' }}>
+                            {demoWork.rating.toFixed(1)} ({demoWork.totalReviews} reviews)
+                          </span>
+                        </div>
+                      )}
+                      
+                      {/* Product Description */}
+                      <p style={{ color: '#ccc', margin: '0 0 1.5vh 0', lineHeight: '1.5', fontSize: 'min(2.5vw, 14px)', flex: '1' }}>
+                        {ip.description}
+                      </p>
+                      
+                      {/* Product Tags */}
+                      <div style={{ display: 'flex', gap: '1vh', marginBottom: '1.5vh', flexWrap: 'wrap' }}>
+                        <span style={{ background: 'rgba(0,255,136,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#00ff88' }}>Duration: {ip.duration}</span>
+                        {ip.tags.map((tag, index) => (
+                          <span key={index} style={{ background: 'rgba(139,92,246,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#8b5cf6' }}>{tag}</span>
+                        ))}
+                      </div>
+                      
+                      {/* Action Buttons */}
+                      <div style={{ display: 'flex', gap: '1vh', marginBottom: '1vh' }}>
+                        <button 
+                          onClick={() => handleLicenseIP(ip)}
+                          style={{
+                            flex: 1,
+                            padding: '1.2vh',
+                            background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
+                            border: 'none',
+                            borderRadius: '1.5vh',
+                            color: '#000',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            transition: 'opacity 0.3s ease',
+                            fontSize: 'min(2.5vw, 14px)'
+                          }} 
+                          onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'} 
+                          onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+                        >
+                          🚀 License Now
+                        </button>
+                        
+                        {demoWork && (
+                          <button 
+                            onClick={() => handleShowReviews(demoWork)}
+                            style={{
+                              padding: '1.2vh',
+                              background: 'rgba(139,92,246,0.2)',
+                              border: '0.1vh solid rgba(139,92,246,0.5)',
+                              borderRadius: '1.5vh',
+                              color: '#8b5cf6',
+                              cursor: 'pointer',
+                              fontSize: 'min(2.5vw, 14px)'
+                            }}
+                          >
+                            ⭐ Reviews
+                          </button>
+                        )}
+                      </div>
+                      
+                      {/* Creator Profile Link */}
+                      {creator && (
+                        <div style={{ textAlign: 'center', marginTop: 'auto' }}>
+                          <button
+                            onClick={() => handleShowCreatorProfile(creator)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: '#8b5cf6',
+                              cursor: 'pointer',
+                              fontSize: 'min(2vw, 10px)',
+                              textDecoration: 'underline',
+                              padding: '0.5vh',
+                              width: '100%'
+                            }}
+                          >
+                            👤 View Full Creator Profile & Portfolio
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <h3 style={{ margin: '0 0 1vh 0', color: '#ffffff', fontSize: 'min(3.5vw, 1.3rem)' }}>{ip.title}</h3>
-                    <p style={{ color: '#ccc', margin: '0 0 1.5vh 0', lineHeight: '1.5', fontSize: 'min(2.5vw, 14px)', flex: '1' }}>
-                      {ip.description}
-                    </p>
-                    <div style={{ display: 'flex', gap: '1vh', marginBottom: '1.5vh', flexWrap: 'wrap' }}>
-                      <span style={{ background: 'rgba(0,255,136,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#00ff88' }}>Duration: {ip.duration}</span>
-                      {ip.tags.map((tag, index) => (
-                        <span key={index} style={{ background: 'rgba(139,92,246,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#8b5cf6' }}>{tag}</span>
-                      ))}
-                    </div>
-                    <button 
-                      onClick={() => handleLicenseIP(ip)}
-                      style={{
-                        width: '100%',
-                        padding: '1.2vh',
-                        background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
-                        border: 'none',
-                        borderRadius: '1.5vh',
-                        color: '#000',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        transition: 'opacity 0.3s ease',
-                        fontSize: 'min(2.5vw, 14px)',
-                        marginTop: 'auto'
-                      }} 
-                      onMouseEnter={(e) => e.currentTarget.style.opacity = '0.8'} 
-                      onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-                    >
-                      🚀 License Now
-                    </button>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div style={{
                   background: 'rgba(255,255,255,0.05)',
@@ -1031,14 +1339,106 @@ function App() {
                   />
                 </div>
 
+                {/* Creator Information Section */}
+                <div style={{ 
+                  background: 'rgba(139,92,246,0.1)', 
+                  borderRadius: '1vh', 
+                  padding: '2vh', 
+                  marginBottom: '2vh',
+                  border: '0.1vh solid rgba(139,92,246,0.3)'
+                }}>
+                  <h4 style={{ color: '#8b5cf6', marginBottom: '1.5vh', fontSize: 'min(3vw, 1.1rem)' }}>👤 Creator Information</h4>
+                  
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Name</label>
+                    <input
+                      type="text"
+                      placeholder="Your display name..."
+                      value={newIP.creatorName || ''}
+                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorName: e.target.value }))}
+                      style={{
+                        width: '100%',
+                        padding: '1.2vh',
+                        borderRadius: '1vh',
+                        border: '0.2vh solid #8b5cf6',
+                        background: 'rgba(0,0,0,0.7)',
+                        color: '#ffffff',
+                        fontSize: 'min(2.5vw, 14px)',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Username</label>
+                    <input
+                      type="text"
+                      placeholder="Your username..."
+                      value={newIP.creatorUsername || ''}
+                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorUsername: e.target.value }))}
+                      style={{
+                        width: '100%',
+                        padding: '1.2vh',
+                        borderRadius: '1vh',
+                        border: '0.2vh solid #8b5cf6',
+                        background: 'rgba(0,0,0,0.7)',
+                        color: '#ffffff',
+                        fontSize: 'min(2.5vw, 14px)',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Avatar (Emoji)</label>
+                    <input
+                      type="text"
+                      placeholder="🎨 (emoji character)"
+                      value={newIP.creatorAvatar || ''}
+                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorAvatar: e.target.value }))}
+                      style={{
+                        width: '100%',
+                        padding: '1.2vh',
+                        borderRadius: '1vh',
+                        border: '0.2vh solid #8b5cf6',
+                        background: 'rgba(0,0,0,0.7)',
+                        color: '#ffffff',
+                        fontSize: 'min(2.5vw, 14px)',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <label style={{ display: 'block', marginBottom: '0.8vh', color: '#00ff88', fontSize: 'min(2.5vw, 14px)' }}>Creator Bio</label>
+                    <textarea
+                      placeholder="Brief description about yourself..."
+                      rows={2}
+                      value={newIP.creatorBio || ''}
+                      onChange={(e) => setNewIP(prev => ({ ...prev, creatorBio: e.target.value }))}
+                      style={{
+                        width: '100%',
+                        padding: '1.2vh',
+                        borderRadius: '1vh',
+                        border: '0.2vh solid #8b5cf6',
+                        background: 'rgba(0,0,0,0.7)',
+                        color: '#ffffff',
+                        resize: 'vertical',
+                        fontSize: 'min(2.5vw, 14px)',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+
                 <button 
                   onClick={() => {
-                    if (!newIP.title || !newIP.description || !newIP.price) {
-                      setTxLog(prev => prev + '\n[Error] Please fill in all fields before uploading')
+                    if (!newIP.title || !newIP.description || !newIP.price || !newIP.creatorName || !newIP.creatorUsername) {
+                      setTxLog(prev => prev + '\n[Error] Please fill in all required fields including creator information before uploading')
                       return
                     }
                     
-                    // Create new IP object
+                    // Create new IP object with creator info
                     const newIPObject = {
                       id: sampleIPs.length + 1,
                       type: newIP.type as 'music' | 'art' | 'code' | 'writing',
@@ -1048,23 +1448,55 @@ function App() {
                       duration: 'Unlimited',
                       tags: ['Commercial Use'],
                       licenses: 0,
-                      revenue: 0
+                      revenue: 0,
+                      // Add creator information
+                      creatorId: `creator_${Date.now()}`,
+                      creatorName: newIP.creatorName,
+                      creatorUsername: newIP.creatorUsername,
+                      creatorAvatar: newIP.creatorAvatar || '🎨',
+                      creatorBio: newIP.creatorBio || 'Creative professional passionate about quality IP creation.'
+                    }
+                    
+                    // Create demo work entry for this new IP (so it shows ratings)
+                    const newDemoWork = {
+                      id: `work_${Date.now()}`,
+                      creatorId: newIPObject.creatorId,
+                      title: newIP.title,
+                      type: newIP.type,
+                      description: newIP.description,
+                      price: parseInt(newIP.price),
+                      rating: 5.0, // New IPs start with perfect rating
+                      totalReviews: 0,
+                      thumbnail: '🆕', // Default thumbnail for new works
+                      tags: ['New', 'Commercial Use']
                     }
                     
                     // Add to marketplace
                     setSampleIPs(prev => [...prev, newIPObject])
                     
+                    // Add to demo works (so it shows creator info and ratings)
+                    setLocalDemoWorks(prev => [...prev, newDemoWork])
+                    
                     // Log the action
-                    setTxLog(prev => prev + `\n[Success] New IP uploaded: ${newIP.title} (${newIP.type}) for ${newIP.price} STX`)
+                    setTxLog(prev => prev + `\n[Success] New IP uploaded: ${newIP.title} (${newIP.type}) by ${newIP.creatorName} for ${newIP.price} STX`)
                     
                     // Reset form
-                    setNewIP({ type: 'music', title: '', description: '', price: '' })
+                    setNewIP({ 
+                      type: 'music', 
+                      title: '', 
+                      description: '', 
+                      price: '',
+                      creatorName: '',
+                      creatorUsername: '',
+                      creatorAvatar: '🎨',
+                      creatorBio: ''
+                    })
                     
                     // Show success message
-                    setTxLog(prev => prev + '\n[Info] New IP is now available in the marketplace!')
+                    setTxLog(prev => prev + '\n[Info] New IP is now available in the marketplace with creator profile!')
                     
                     // Show temporary success notification
-                    setSuccessMessage(`🎉 "${newIP.title}" successfully uploaded to marketplace!`)
+                    setSuccessMessage(`🎉 "${newIP.title}" by ${newIP.creatorName} successfully uploaded to marketplace!`)
                     setTimeout(() => setSuccessMessage(null), 5000) // Hide after 5 seconds
                   }}
                   style={{
@@ -2433,6 +2865,117 @@ function App() {
                             )}
                           </div>
                         )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Review System Modal */}
+                  {showReviews && selectedProduct && (
+                    <div style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'rgba(0,0,0,0.8)',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      zIndex: 1000,
+                      padding: '2vh'
+                    }}>
+                      <div style={{
+                        background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%)',
+                        borderRadius: '2vh',
+                        padding: '3vh',
+                        maxWidth: 'min(95vw, 800px)',
+                        width: '100%',
+                        maxHeight: '90vh',
+                        border: '0.2vh solid #8b5cf6',
+                        position: 'relative',
+                        overflow: 'auto'
+                      }}>
+                        {/* Close button */}
+                        <button
+                          onClick={() => setShowReviews(false)}
+                          style={{
+                            position: 'absolute',
+                            top: '2vh',
+                            right: '2vh',
+                            background: 'none',
+                            border: 'none',
+                            color: '#888',
+                            fontSize: '1.5rem',
+                            cursor: 'pointer',
+                            padding: '0.5vh',
+                            zIndex: 1
+                          }}
+                        >
+                          ✕
+                        </button>
+
+                        <ReviewSystem
+                          productId={selectedProduct.id}
+                          productName={selectedProduct.title}
+                          onReviewSubmit={handleReviewSubmit}
+                          reviews={getReviewsByProduct(selectedProduct.id)}
+                          canReview={true}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Creator Profile Modal */}
+                  {showCreatorProfile && selectedCreator && (
+                    <div style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'rgba(0,0,0,0.8)',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      zIndex: 1000,
+                      padding: '2vh'
+                    }}>
+                      <div style={{
+                        background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%)',
+                        borderRadius: '2vh',
+                        padding: '3vh',
+                        maxWidth: 'min(95vw, 900px)',
+                        width: '100%',
+                        maxHeight: '90vh',
+                        border: '0.2vh solid #00ff88',
+                        position: 'relative',
+                        overflow: 'auto'
+                      }}>
+                        {/* Close button */}
+                        <button
+                          onClick={() => setShowCreatorProfile(false)}
+                          style={{
+                            position: 'absolute',
+                            top: '2vh',
+                            right: '2vh',
+                            background: 'none',
+                            border: 'none',
+                            color: '#888',
+                            fontSize: '1.5rem',
+                            cursor: 'pointer',
+                            padding: '0.5vh',
+                            zIndex: 1
+                          }}
+                        >
+                          ✕
+                        </button>
+
+                        <CreatorProfile
+                          creator={selectedCreator}
+                          works={getWorksByCreator(selectedCreator.id)}
+                          onWorkClick={handleWorkClick}
+                          onContactCreator={handleContactCreator}
+                        />
                       </div>
                     </div>
                   )}
