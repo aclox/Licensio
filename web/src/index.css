@@ -1,0 +1,89 @@
+/* Reset and base styles for responsive design */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100%;
+  width: 100%;
+}
+
+/* Responsive viewport handling */
+@media (max-aspect-ratio: 1/1) {
+  /* Portrait orientation - stack elements vertically */
+  .responsive-container {
+    flex-direction: column !important;
+  }
+  
+  .responsive-panels {
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+}
+
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/9) {
+  /* Landscape orientation - moderate spacing */
+  .responsive-panels {
+    gap: 2vh !important;
+  }
+}
+
+@media (min-aspect-ratio: 16/9) {
+  /* Ultra-wide orientation - spread elements out */
+  .responsive-panels {
+    gap: 4vh !important;
+    justify-content: space-around !important;
+  }
+}
+
+/* Ensure smooth transitions for responsive changes */
+* {
+  transition: all 0.3s ease;
+}
+
+/* Mobile-first responsive breakpoints */
+@media (max-width: 768px) {
+  .mobile-stack {
+    flex-direction: column !important;
+  }
+  
+  .mobile-full-width {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .tablet-optimize {
+    gap: 2.5vh !important;
+  }
+}
+
+@media (min-width: 1025px) {
+  .desktop-spread {
+    gap: 4vh !important;
+  }
+}
+
+/* Ensure proper scaling on high-DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .high-dpi-optimize {
+    border-width: 0.05vh !important;
+  }
+}
