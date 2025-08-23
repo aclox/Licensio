@@ -14,8 +14,8 @@ function App() {
   const [filterType, setFilterType] = useState<'all' | 'music' | 'art' | 'code' | 'writing'>('all')
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000])
   
-  // Sample IP data for filtering
-  const [sampleIPs] = useState([
+  // Sample IP data for filtering - now mutable so new IPs can be added
+  const [sampleIPs, setSampleIPs] = useState([
     {
       id: 1,
       type: 'music',
@@ -85,6 +85,58 @@ function App() {
     duration: '',
     terms: ''
   })
+
+  // Success message state
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+
+  // Licensing state
+  const [licensingIP, setLicensingIP] = useState<any>(null)
+  const [licenseModalOpen, setLicenseModalOpen] = useState(false)
+  const [transactionStatus, setTransactionStatus] = useState<'idle' | 'pending' | 'success' | 'failed'>('idle')
+  const [transactionHash, setTransactionHash] = useState<string | null>(null)
+
+  // License Templates state
+  const [licenseTemplates, setLicenseTemplates] = useState<Array<{
+    id: number
+    name: string
+    duration: string
+    terms: string
+    creator: string
+    usageCount: number
+    createdAt: Date
+  }>>([
+    {
+      id: 1,
+      name: 'Commercial License',
+      duration: '1008',
+      terms: 'Full commercial use rights for 1 week. Can be used in commercial projects, advertising, and for-profit applications. Attribution required.',
+      creator: deployer,
+      usageCount: 2,
+      createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 days ago
+    },
+    {
+      id: 2,
+      name: 'Educational Use',
+      duration: '4320',
+      terms: 'Educational and non-profit use only. Can be used in schools, universities, and educational content. No commercial use allowed.',
+      creator: deployer,
+      usageCount: 5,
+      createdAt: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) // 14 days ago
+    },
+    {
+      id: 3,
+      name: 'Personal License',
+      duration: '144',
+      terms: 'Personal use only for 1 day. Cannot be used in commercial projects or shared publicly. For individual learning and testing.',
+      creator: deployer,
+      usageCount: 8,
+      createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) // 3 days ago
+    }
+  ])
+  
+  const [templateModalOpen, setTemplateModalOpen] = useState(false)
+  const [editingTemplate, setEditingTemplate] = useState<any>(null)
+  const [templateModalMode, setTemplateModalMode] = useState<'create' | 'edit' | 'view'>('create')
 
   // Set favicon when component mounts
   useEffect(() => {
@@ -175,6 +227,174 @@ function App() {
       const errorMsg = error?.message || String(error);
       throw new Error(`API call failed: ${errorMsg}`);
     }
+  };
+
+  // Function to handle IP licensing
+  const handleLicenseIP = async (ip: any) => {
+    setLicensingIP(ip);
+    setLicenseModalOpen(true);
+    setTransactionStatus('idle');
+    setTransactionHash(null);
+  };
+
+  // Function to execute the license transaction
+  const executeLicenseTransaction = async () => {
+    if (!licensingIP) return;
+
+    setTransactionStatus('pending');
+    setTxLog(prev => prev + `\n[License Transaction] Starting transaction for: ${licensingIP.title}`);
+
+    try {
+      // Simulate blockchain transaction with realistic timing
+      await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second delay
+
+      // Simulate transaction success (90% success rate)
+      const isSuccess = Math.random() > 0.1;
+      
+      if (isSuccess) {
+        // Generate fake transaction hash
+        const fakeHash = '0x' + Math.random().toString(16).substr(2, 64);
+        
+        setTransactionStatus('success');
+        setTransactionHash(fakeHash);
+        
+        // Update IP data to show it's been licensed
+        setSampleIPs(prev => prev.map(item => 
+          item.id === licensingIP.id 
+            ? { ...item, licenses: item.licenses + 1, revenue: item.revenue + item.price }
+            : item
+        ));
+        
+        // Update template usage count if a template was selected
+        if (licensingIP.selectedTemplate) {
+          setLicenseTemplates(prev => prev.map(template => 
+            template.id === licensingIP.selectedTemplate.id 
+              ? { ...template, usageCount: template.usageCount + 1 }
+              : template
+          ));
+        }
+        
+        setTxLog(prev => prev + `\n[Success] License purchased for: ${licensingIP.title}`);
+        setTxLog(prev => prev + `\n[Transaction Hash] ${fakeHash}`);
+        
+        // Show success message
+        setSuccessMessage(`🎉 Successfully licensed "${licensingIP.title}"!`);
+        setTimeout(() => setSuccessMessage(null), 5000);
+        
+      } else {
+        // Simulate transaction failure
+        setTransactionStatus('failed');
+        setTxLog(prev => prev + `\n[Error] License transaction failed for: ${licensingIP.title}`);
+        setTxLog(prev => prev + `\n[Reason] Insufficient funds or network error`);
+      }
+      
+    } catch (error) {
+      setTransactionStatus('failed');
+      setTxLog(prev => prev + `\n[Error] License transaction failed: ${error}`);
+    }
+  };
+
+  // Function to close license modal
+  const closeLicenseModal = () => {
+    setLicenseModalOpen(false);
+    setLicensingIP(null);
+    setTransactionStatus('idle');
+    setTransactionHash(null);
+  };
+
+  // Template management functions
+  const createLicenseTemplate = () => {
+    if (!licenseTemplate.name || !licenseTemplate.duration || !licenseTemplate.terms) {
+      setTxLog(prev => prev + '\n[Error] Please fill in all template fields');
+      return;
+    }
+
+    const newTemplate = {
+      id: licenseTemplates.length + 1,
+      name: licenseTemplate.name,
+      duration: licenseTemplate.duration,
+      terms: licenseTemplate.terms,
+      creator: deployer,
+      usageCount: 0,
+      createdAt: new Date()
+    };
+
+    setLicenseTemplates(prev => [...prev, newTemplate]);
+    setTxLog(prev => prev + `\n[Success] License template created: ${licenseTemplate.name}`);
+    
+    // Reset form
+    setLicenseTemplate({ name: '', duration: '', terms: '' });
+    
+    // Show success message
+    setSuccessMessage(`📋 License template "${licenseTemplate.name}" created successfully!`);
+    setTimeout(() => setSuccessMessage(null), 5000);
+  };
+
+  const editLicenseTemplate = (template: any) => {
+    setEditingTemplate(template);
+    setLicenseTemplate({
+      name: template.name,
+      duration: template.duration,
+      terms: template.terms
+    });
+    setTemplateModalMode('edit');
+    setTemplateModalOpen(true);
+  };
+
+  const updateLicenseTemplate = () => {
+    if (!editingTemplate || !licenseTemplate.name || !licenseTemplate.duration || !licenseTemplate.terms) {
+      setTxLog(prev => prev + '\n[Error] Please fill in all template fields');
+      return;
+    }
+
+    setLicenseTemplates(prev => prev.map(template => 
+      template.id === editingTemplate.id 
+        ? { ...template, name: licenseTemplate.name, duration: licenseTemplate.duration, terms: licenseTemplate.terms }
+        : template
+    ));
+
+    setTxLog(prev => prev + `\n[Success] License template updated: ${licenseTemplate.name}`);
+    
+    // Reset form and close modal
+    setLicenseTemplate({ name: '', duration: '', terms: '' });
+    setEditingTemplate(null);
+    setTemplateModalOpen(false);
+    setTemplateModalMode('create');
+    
+    // Show success message
+    setSuccessMessage(`📝 License template "${licenseTemplate.name}" updated successfully!`);
+    setTimeout(() => setSuccessMessage(null), 5000);
+  };
+
+  const deleteLicenseTemplate = (templateId: number) => {
+    const template = licenseTemplates.find(t => t.id === templateId);
+    if (template) {
+      setLicenseTemplates(prev => prev.filter(t => t.id !== templateId));
+      setTxLog(prev => prev + `\n[Success] License template deleted: ${template.name}`);
+      
+      // Show success message
+      setSuccessMessage(`🗑️ License template "${template.name}" deleted successfully!`);
+      setTimeout(() => setSuccessMessage(null), 5000);
+    }
+  };
+
+  const viewLicenseTemplate = (template: any) => {
+    setEditingTemplate(template);
+    setTemplateModalMode('view');
+    setTemplateModalOpen(true);
+  };
+
+  const closeTemplateModal = () => {
+    setTemplateModalOpen(false);
+    setEditingTemplate(null);
+    setTemplateModalMode('create');
+    setLicenseTemplate({ name: '', duration: '', terms: '' });
+  };
+
+  const openCreateTemplateModal = () => {
+    setTemplateModalMode('create');
+    setTemplateModalOpen(true);
+    setLicenseTemplate({ name: '', duration: '', terms: '' });
   };
 
   if (error) return (
@@ -384,32 +604,59 @@ function App() {
             Network: Simnet | Block: 60 | API: {DEVNET_RPC.replace('http://localhost:', 'Port:')}
           </div>
         </div>
-      </header>
+                        </header>
 
-      <main style={{ 
-        flex: 1,
-        maxWidth: 'min(95vw, 1200px)', 
-        margin: '0 auto', 
-        padding: 'min(2vh, 1.5vw) min(2vw, 1.5vh)',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%'
-      }}>
+                  {/* Success Message */}
+                  {successMessage && (
+                    <div style={{
+                      background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
+                      color: '#000',
+                      padding: '2vh',
+                      textAlign: 'center',
+                      fontSize: 'min(3vw, 1.1rem)',
+                      fontWeight: 'bold',
+                      borderRadius: '0 0 2vh 2vh',
+                      margin: '0 auto',
+                      maxWidth: 'min(95vw, 1200px)',
+                      boxShadow: '0 4px 20px rgba(0,255,136,0.3)',
+                      animation: 'slideDown 0.5s ease-out'
+                    }}>
+                      {successMessage}
+                    </div>
+                  )}
+            
+                  <main style={{ 
+                    flex: 1,
+                    maxWidth: 'min(95vw, 1200px)', 
+                    margin: '0 auto', 
+                    padding: 'min(2vh, 1.5vw) min(2vw, 1.5vh)',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    width: '100%'
+                  }}>
         {/* Marketplace Tab */}
         {activeTab === 'marketplace' && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-            <h2 style={{ 
-              fontSize: 'min(6vw, 2.5rem)', 
-              marginBottom: '3vh',
-              background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              textAlign: 'center',
-              lineHeight: '1.2'
-            }}>
-              Discover & License IP on Licensio
-            </h2>
+                                    <h2 style={{ 
+                          fontSize: 'min(6vw, 2.5rem)', 
+                          marginBottom: '1vh',
+                          background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
+                          WebkitBackgroundClip: 'text',
+                          WebkitTextFillColor: 'transparent',
+                          textAlign: 'center',
+                          lineHeight: '1.2'
+                        }}>
+                          Discover & License IP on Licensio
+                        </h2>
+                        <p style={{ 
+                          textAlign: 'center', 
+                          color: '#888', 
+                          fontSize: 'min(2.5vw, 1rem)', 
+                          marginBottom: '3vh' 
+                        }}>
+                          {filteredIPs.length} IP{filteredIPs.length !== 1 ? 's' : ''} available • {sampleIPs.length} total in marketplace
+                        </p>
             
             {/* Search and Filters */}
             <div style={{
@@ -502,21 +749,21 @@ function App() {
             }}>
               {filteredIPs.length > 0 ? (
                 filteredIPs.map((ip) => (
-                  <div key={ip.id} style={{
-                    background: 'rgba(255,255,255,0.05)',
-                    borderRadius: '2vh',
-                    padding: '2.5vh',
-                    border: '0.1vh solid rgba(139,92,246,0.3)',
-                    transition: 'transform 0.3s ease',
-                    cursor: 'pointer',
-                    height: 'fit-content',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    minHeight: 'min(50vh, 300px)',
-                    flex: '1 1 350px',
-                    minWidth: '300px',
-                    maxWidth: '450px'
-                  }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-0.5vh)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
+                                                <div key={ip.id} className="marketplace-card" style={{
+                                background: 'rgba(255,255,255,0.05)',
+                                borderRadius: '2vh',
+                                padding: '2.5vh',
+                                border: '0.1vh solid rgba(139,92,246,0.3)',
+                                transition: 'transform 0.3s ease',
+                                cursor: 'pointer',
+                                height: 'fit-content',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                minHeight: 'min(50vh, 300px)',
+                                flex: '1 1 350px',
+                                minWidth: '300px',
+                                maxWidth: '450px'
+                              }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5vh', flexWrap: 'wrap', gap: '1vh' }}>
                       <span style={{ 
                         background: ip.type === 'music' ? '#8b5cf6' : 
@@ -543,10 +790,7 @@ function App() {
                       ))}
                     </div>
                     <button 
-                      onClick={() => {
-                        setTxLog(prev => prev + `\n[License Request] Attempting to license: ${ip.title} for $${ip.price}`)
-                        // In a real app, this would open a license purchase modal
-                      }}
+                      onClick={() => handleLicenseIP(ip)}
                       style={{
                         width: '100%',
                         padding: '1.2vh',
@@ -720,9 +964,35 @@ function App() {
                       setTxLog(prev => prev + '\n[Error] Please fill in all fields before uploading')
                       return
                     }
-                    setTxLog(prev => prev + `\n[Upload IP] Type: ${newIP.type}, Title: ${newIP.title}, Price: ${newIP.price} STX`)
-                    // In a real app, this would call the blockchain contract
+                    
+                    // Create new IP object
+                    const newIPObject = {
+                      id: sampleIPs.length + 1,
+                      type: newIP.type as 'music' | 'art' | 'code' | 'writing',
+                      title: newIP.title,
+                      description: newIP.description,
+                      price: parseInt(newIP.price),
+                      duration: 'Unlimited',
+                      tags: ['Commercial Use'],
+                      licenses: 0,
+                      revenue: 0
+                    }
+                    
+                    // Add to marketplace
+                    setSampleIPs(prev => [...prev, newIPObject])
+                    
+                    // Log the action
+                    setTxLog(prev => prev + `\n[Success] New IP uploaded: ${newIP.title} (${newIP.type}) for ${newIP.price} STX`)
+                    
+                    // Reset form
                     setNewIP({ type: 'music', title: '', description: '', price: '' })
+                    
+                    // Show success message
+                    setTxLog(prev => prev + '\n[Info] New IP is now available in the marketplace!')
+                    
+                    // Show temporary success notification
+                    setSuccessMessage(`🎉 "${newIP.title}" successfully uploaded to marketplace!`)
+                    setTimeout(() => setSuccessMessage(null), 5000) // Hide after 5 seconds
                   }}
                   style={{
                     width: '100%',
@@ -740,165 +1010,242 @@ function App() {
                 </button>
               </div>
 
-              {/* License Templates */}
-              <div style={{
-                background: 'rgba(255,255,255,0.05)',
-                borderRadius: '2vh',
-                padding: '3vh',
-                border: '0.1vh solid rgba(0,255,136,0.3)',
-                height: 'fit-content',
-                flex: '1 1 400px',
-                minWidth: '300px',
-                maxWidth: '500px'
-              }}>
-                <h3 style={{ color: '#00ff88', marginBottom: '2vh', fontSize: 'min(4vw, 1.5rem)' }}>📋 License Templates</h3>
-                
-                <div style={{ marginBottom: '2vh' }}>
-                  <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>Template Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., Commercial License"
-                    value={licenseTemplate.name}
-                    onChange={(e) => setLicenseTemplate(prev => ({ ...prev, name: e.target.value }))}
-                    style={{
-                      width: '100%',
-                      padding: '1.2vh',
-                      borderRadius: '1vh',
-                      border: '0.2vh solid #00ff88',
-                      background: 'rgba(0,0,0,0.7)',
-                      color: '#ffffff',
-                      fontSize: 'min(2.5vw, 14px)',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
+                                        {/* License Templates */}
+                          <div style={{
+                            background: 'rgba(255,255,255,0.05)',
+                            borderRadius: '2vh',
+                            padding: '3vh',
+                            border: '0.1vh solid rgba(0,255,136,0.3)',
+                            height: 'fit-content',
+                            flex: '1 1 400px',
+                            minWidth: '300px',
+                            maxWidth: '500px'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2vh' }}>
+                              <h3 style={{ color: '#00ff88', margin: 0, fontSize: 'min(4vw, 1.5rem)' }}>📋 License Templates</h3>
+                              <button
+                                onClick={openCreateTemplateModal}
+                                style={{
+                                  padding: '0.8vh 1.5vh',
+                                  background: '#00ff88',
+                                  border: 'none',
+                                  borderRadius: '1vh',
+                                  color: '#000',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  fontSize: 'min(2.5vw, 12px)'
+                                }}
+                              >
+                                ➕ New Template
+                              </button>
+                            </div>
 
-                <div style={{ marginBottom: '2vh' }}>
-                  <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>Duration (blocks)</label>
-                  <input
-                    type="number"
-                    placeholder="144 (1 day)"
-                    value={licenseTemplate.duration}
-                    onChange={(e) => setLicenseTemplate(prev => ({ ...prev, duration: e.target.value }))}
-                    style={{
-                      width: '100%',
-                      padding: '1.2vh',
-                      borderRadius: '1vh',
-                      border: '0.2vh solid #00ff88',
-                      background: 'rgba(0,0,0,0.7)',
-                      color: '#ffffff',
-                      fontSize: 'min(2.5vw, 14px)',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
+                            {/* Templates List */}
+                            {licenseTemplates.length > 0 ? (
+                              <div style={{ marginBottom: '2vh' }}>
+                                <h4 style={{ color: '#ffffff', marginBottom: '1vh', fontSize: 'min(3vw, 1.1rem)' }}>
+                                  Your Templates ({licenseTemplates.length})
+                                </h4>
+                                {licenseTemplates.map((template) => (
+                                  <div key={template.id} style={{
+                                    background: 'rgba(0,0,0,0.3)',
+                                    borderRadius: '1vh',
+                                    padding: '1.5vh',
+                                    marginBottom: '1vh',
+                                    border: '0.1vh solid rgba(0,255,136,0.2)'
+                                  }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5vh' }}>
+                                      <span style={{ color: '#00ff88', fontWeight: 'bold', fontSize: 'min(2.5vw, 13px)' }}>
+                                        {template.name}
+                                      </span>
+                                      <span style={{ 
+                                        background: 'rgba(139,92,246,0.2)', 
+                                        padding: '0.3vh 0.8vh', 
+                                        borderRadius: '0.8vh', 
+                                        fontSize: 'min(2vw, 10px)',
+                                        color: '#8b5cf6'
+                                      }}>
+                                        {template.usageCount} uses
+                                      </span>
+                                    </div>
+                                    <p style={{ color: '#ccc', margin: '0 0 0.5vh 0', fontSize: 'min(2vw, 11px)' }}>
+                                      Duration: {template.duration} blocks
+                                    </p>
+                                    <div style={{ display: 'flex', gap: '0.5vh', flexWrap: 'wrap' }}>
+                                      <button
+                                        onClick={() => viewLicenseTemplate(template)}
+                                        style={{
+                                          padding: '0.5vh 1vh',
+                                          background: '#8b5cf6',
+                                          border: 'none',
+                                          borderRadius: '0.5vh',
+                                          color: '#ffffff',
+                                          cursor: 'pointer',
+                                          fontSize: 'min(2vw, 10px)'
+                                        }}
+                                      >
+                                        👁️ View
+                                      </button>
+                                      <button
+                                        onClick={() => editLicenseTemplate(template)}
+                                        style={{
+                                          padding: '0.5vh 1vh',
+                                          background: '#00ff88',
+                                          border: 'none',
+                                          borderRadius: '0.5vh',
+                                          color: '#000',
+                                          cursor: 'pointer',
+                                          fontSize: 'min(2vw, 10px)'
+                                        }}
+                                      >
+                                        ✏️ Edit
+                                      </button>
+                                      <button
+                                        onClick={() => deleteLicenseTemplate(template.id)}
+                                        style={{
+                                          padding: '0.5vh 1vh',
+                                          background: '#ff6b6b',
+                                          border: 'none',
+                                          borderRadius: '0.5vh',
+                                          color: '#ffffff',
+                                          cursor: 'pointer',
+                                          fontSize: 'min(2vw, 10px)'
+                                        }}
+                                      >
+                                        🗑️ Delete
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div style={{
+                                background: 'rgba(0,0,0,0.3)',
+                                borderRadius: '1vh',
+                                padding: '2vh',
+                                textAlign: 'center',
+                                marginBottom: '2vh'
+                              }}>
+                                <p style={{ color: '#888', fontSize: 'min(2.5vw, 1rem)', margin: '0 0 1vh 0' }}>
+                                  No license templates created yet
+                                </p>
+                                <p style={{ color: '#666', fontSize: 'min(2vw, 0.9rem)', margin: 0 }}>
+                                  Create your first template to get started!
+                                </p>
+                              </div>
+                            )}
 
-                <div style={{ marginBottom: '2vh' }}>
-                  <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>Terms</label>
-                  <textarea
-                    placeholder="License terms and conditions..."
-                    rows={3}
-                    value={licenseTemplate.terms}
-                    onChange={(e) => setLicenseTemplate(prev => ({ ...prev, terms: e.target.value }))}
-                    style={{
-                      width: '100%',
-                      padding: '1.2vh',
-                      borderRadius: '1vh',
-                      border: '0.2vh solid #00ff88',
-                      background: 'rgba(0,0,0,0.7)',
-                      color: '#ffffff',
-                      resize: 'vertical',
-                      fontSize: 'min(2.5vw, 14px)',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-                </div>
-
-                <button 
-                  onClick={() => {
-                    if (!licenseTemplate.name || !licenseTemplate.duration || !licenseTemplate.terms) {
-                      setTxLog(prev => prev + '\n[Error] Please fill in all template fields')
-                      return
-                    }
-                    setTxLog(prev => prev + `\n[Create Template] Name: ${licenseTemplate.name}, Duration: ${licenseTemplate.duration} blocks, Terms: ${licenseTemplate.terms}`)
-                    // In a real app, this would call the blockchain contract
-                    setLicenseTemplate({ name: '', duration: '', terms: '' })
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '1.5vh',
-                    background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
-                    border: 'none',
-                    borderRadius: '1.5vh',
-                    color: '#000',
-                    fontWeight: 'bold',
-                    cursor: 'pointer',
-                    fontSize: 'min(3vw, 16px)'
-                  }}
-                >
-                  ✨ Create Template
-                </button>
-              </div>
+                            <div style={{ fontSize: 'min(2vw, 11px)', color: '#666', textAlign: 'center' }}>
+                              Templates are stored locally and can be used for licensing
+                            </div>
+                          </div>
             </div>
             </div>
 
-            {/* My IP Portfolio */}
-            <div style={{ marginTop: '4vh' }}>
-              <h3 style={{ color: '#ffffff', marginBottom: '2vh', fontSize: 'min(4.5vw, 1.8rem)' }}>📚 My IP Portfolio</h3>
-              <div style={{
-                background: 'rgba(255,255,255,0.05)',
-                borderRadius: '2vh',
-                padding: '2.5vh',
-                border: '0.1vh solid rgba(139,92,246,0.3)'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5vh', flexWrap: 'wrap', gap: '1vh' }}>
-                  <span style={{ background: '#8b5cf6', padding: '0.5vh 1.5vh', borderRadius: '1.5vh', fontSize: 'min(2.5vw, 12px)' }}>🎵 Music</span>
-                  <span style={{ color: '#00ff88', fontSize: 'min(3vw, 1.2rem)', fontWeight: 'bold' }}>Epic Battle Theme</span>
-                </div>
-                <p style={{ color: '#ccc', margin: '0 0 1.5vh 0', fontSize: 'min(2.5vw, 14px)' }}>Orchestral composition for gaming and media</p>
-                <div style={{ display: 'flex', gap: '1vh', marginBottom: '1.5vh', flexWrap: 'wrap' }}>
-                  <span style={{ background: 'rgba(0,255,136,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#00ff88' }}>Price: $500</span>
-                  <span style={{ background: 'rgba(139,92,246,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#8b5cf6' }}>Licenses: 3</span>
-                  <span style={{ background: 'rgba(255,107,107,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#ff6b6b' }}>Revenue: $1500</span>
-                </div>
-                <div style={{ display: 'flex', gap: '1vh', flexWrap: 'wrap' }}>
-                  <button 
-                    onClick={() => {
-                      setTxLog(prev => prev + '\n[Edit IP] Opening edit form for: Epic Battle Theme')
-                      // In a real app, this would open an edit modal
-                    }}
-                    style={{
-                      padding: '0.8vh 1.6vh',
-                      background: '#8b5cf6',
-                      border: 'none',
-                      borderRadius: '1vh',
-                      color: '#ffffff',
-                      cursor: 'pointer',
-                      fontSize: 'min(2.5vw, 13px)'
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button 
-                    onClick={() => {
-                      setTxLog(prev => prev + '\n[Analytics] Viewing analytics for: Epic Battle Theme - Licenses: 3, Revenue: $1500')
-                      // In a real app, this would open analytics dashboard
-                    }}
-                    style={{
-                      padding: '0.8vh 1.6vh',
-                      background: '#00ff88',
-                      border: 'none',
-                      borderRadius: '1vh',
-                      color: '#000',
-                      cursor: 'pointer',
-                      fontSize: 'min(2.5vw, 13px)'
-                    }}
-                  >
-                    View Analytics
-                  </button>
-                </div>
-              </div>
-            </div>
+                                    {/* My IP Portfolio */}
+                        <div style={{ marginTop: '4vh' }}>
+                          <h3 style={{ color: '#ffffff', marginBottom: '2vh', fontSize: 'min(4.5vw, 1.8rem)' }}>📚 My IP Portfolio</h3>
+                          
+                          {/* Show uploaded IPs dynamically */}
+                          {sampleIPs.filter(ip => ip.id > 4).length > 0 ? (
+                            sampleIPs.filter(ip => ip.id > 4).map((ip) => (
+                              <div key={ip.id} style={{
+                                background: 'rgba(255,255,255,0.05)',
+                                borderRadius: '2vh',
+                                padding: '2.5vh',
+                                border: '0.1vh solid rgba(139,92,246,0.3)',
+                                marginBottom: '2vh'
+                              }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5vh', flexWrap: 'wrap', gap: '1vh' }}>
+                                  <span style={{ 
+                                    background: ip.type === 'music' ? '#8b5cf6' : 
+                                               ip.type === 'art' ? '#00ff88' : 
+                                               ip.type === 'code' ? '#ff6b6b' : '#8b5cf6', 
+                                    padding: '0.5vh 1.5vh', 
+                                    borderRadius: '1.5vh', 
+                                    fontSize: 'min(2.5vw, 12px)' 
+                                  }}>
+                                    {ip.type === 'music' ? '🎵 Music' : 
+                                     ip.type === 'art' ? '🎨 Art' : 
+                                     ip.type === 'code' ? '💻 Code' : '✍️ Writing'}
+                                  </span>
+                                  <span style={{ color: '#00ff88', fontSize: 'min(3vw, 1.2rem)', fontWeight: 'bold' }}>{ip.title}</span>
+                                </div>
+                                <p style={{ color: '#ccc', margin: '0 0 1.5vh 0', fontSize: 'min(2.5vw, 14px)' }}>{ip.description}</p>
+                                <div style={{ display: 'flex', gap: '1vh', marginBottom: '1.5vh', flexWrap: 'wrap' }}>
+                                  <span style={{ background: 'rgba(0,255,136,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#00ff88' }}>Price: ${ip.price}</span>
+                                  <span style={{ background: 'rgba(139,92,246,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#8b5cf6' }}>Licenses: {ip.licenses}</span>
+                                  <span style={{ background: 'rgba(255,107,107,0.2)', padding: '0.3vh 1vh', borderRadius: '1vh', fontSize: 'min(2.5vw, 12px)', color: '#ff6b6b' }}>Revenue: ${ip.revenue}</span>
+                                </div>
+                                <div style={{ display: 'flex', gap: '1vh', flexWrap: 'wrap' }}>
+                                  <button 
+                                    onClick={() => {
+                                      setTxLog(prev => prev + `\n[Edit IP] Opening edit form for: ${ip.title}`)
+                                      // In a real app, this would open an edit modal
+                                    }}
+                                    style={{
+                                      padding: '0.8vh 1.6vh',
+                                      background: '#8b5cf6',
+                                      border: 'none',
+                                      borderRadius: '1vh',
+                                      color: '#ffffff',
+                                      cursor: 'pointer',
+                                      fontSize: 'min(2.5vw, 13px)'
+                                    }}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button 
+                                    onClick={() => {
+                                      setTxLog(prev => prev + `\n[Analytics] Viewing analytics for: ${ip.title} - Licenses: ${ip.licenses}, Revenue: $${ip.revenue}`)
+                                      // In a real app, this would open analytics dashboard
+                                    }}
+                                    style={{
+                                      padding: '0.8vh 1.6vh',
+                                      background: '#00ff88',
+                                      border: 'none',
+                                      borderRadius: '1vh',
+                                      color: '#000',
+                                      cursor: 'pointer',
+                                      fontSize: 'min(2.5vw, 13px)'
+                                    }}
+                                  >
+                                    View Analytics
+                                  </button>
+                                  <button 
+                                    onClick={() => {
+                                      // Remove IP from marketplace
+                                      setSampleIPs(prev => prev.filter(item => item.id !== ip.id))
+                                      setTxLog(prev => prev + `\n[Remove IP] Removed ${ip.title} from marketplace`)
+                                    }}
+                                    style={{
+                                      padding: '0.8vh 1.6vh',
+                                      background: '#ff6b6b',
+                                      border: 'none',
+                                      borderRadius: '1vh',
+                                      color: '#ffffff',
+                                      cursor: 'pointer',
+                                      fontSize: 'min(2.5vw, 13px)'
+                                    }}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div style={{
+                              background: 'rgba(255,255,255,0.05)',
+                              borderRadius: '2vh',
+                              padding: '2.5vh',
+                              border: '0.1vh solid rgba(139,92,246,0.3)',
+                              textAlign: 'center'
+                            }}>
+                              <p style={{ color: '#888', fontSize: 'min(3vw, 1.2rem)' }}>No IPs uploaded yet</p>
+                              <p style={{ color: '#666', fontSize: 'min(2.5vw, 1rem)' }}>Upload your first IP using the form above!</p>
+                            </div>
+                          )}
+                        </div>
           </div>
         )}
 
@@ -907,7 +1254,7 @@ function App() {
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
             <h2 style={{ 
               fontSize: 'min(6vw, 2.5rem)', 
-              marginBottom: '3vh',
+              marginBottom: '2vh',
               background: 'linear-gradient(45deg, #ff6b6b, #00ff88)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
@@ -916,6 +1263,34 @@ function App() {
             }}>
               Licensio System Administration
             </h2>
+            
+            {/* System Status Instructions */}
+            <div style={{
+              background: 'rgba(0,255,136,0.1)',
+              borderRadius: '1.5vh',
+              padding: '2vh',
+              marginBottom: '3vh',
+              border: '0.1vh solid rgba(0,255,136,0.3)',
+              textAlign: 'center'
+            }}>
+              <h4 style={{ color: '#00ff88', margin: '0 0 1vh 0', fontSize: 'min(3vw, 1.1rem)' }}>
+                🚀 System Status Check
+              </h4>
+              <p style={{ color: '#ccc', margin: '0 0 1vh 0', fontSize: 'min(2.5vw, 13px)' }}>
+                Use the buttons below to check system health and perform blockchain operations
+              </p>
+              <div style={{ 
+                display: 'flex', 
+                gap: '1vh', 
+                justifyContent: 'center', 
+                flexWrap: 'wrap',
+                fontSize: 'min(2vw, 11px)'
+              }}>
+                <span style={{ color: '#00ff88' }}>✅ Check Signer Status</span>
+                <span style={{ color: '#8b5cf6' }}>🌐 Test Simnet Connection</span>
+                <span style={{ color: '#ff6b6b' }}>📈 Check Token Count</span>
+              </div>
+            </div>
             
             <div style={{ 
               display: 'flex',
@@ -966,12 +1341,36 @@ function App() {
                     fontSize: 'min(2.5vw, 14px)'
                   }} onClick={async () => {
                     setError(null);
+                    setTxLog((prev) => prev + '\n[Info] Checking signer server status...');
+                    
                     try {
-                      const r = await fetch(`${SIGNER_URL}/info`);
+                      const controller = new AbortController();
+                      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+                      
+                      const r = await fetch(`${SIGNER_URL}/info`, { 
+                        signal: controller.signal 
+                      });
+                      
+                      clearTimeout(timeoutId);
+                      
+                      if (!r.ok) {
+                        throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+                      }
+                      
                       const j = await r.json();
-                      setTxLog((prev) => prev + '\n[signer-info] ' + JSON.stringify(j));
+                      setTxLog((prev) => prev + '\n[Success] Signer server is running: ' + JSON.stringify(j));
                     } catch (e: any) {
-                      setError(String(e?.message || e));
+                      const errorMsg = e?.message || String(e);
+                      if (errorMsg.includes('abort')) {
+                        setTxLog((prev) => prev + '\n[Error] Signer server connection timeout - server may not be running');
+                        setError('Signer server connection timeout. Please start the server with: cd server && npm run dev');
+                      } else if (errorMsg.includes('fetch')) {
+                        setTxLog((prev) => prev + '\n[Error] Cannot connect to signer server - server is not running');
+                        setError('Signer server is not running. Please start it with: cd server && npm run dev');
+                      } else {
+                        setTxLog((prev) => prev + '\n[Error] Signer server error: ' + errorMsg);
+                        setError('Signer server error: ' + errorMsg);
+                      }
                     }
                   }}>
                     🔍 Check Signer Status
@@ -989,15 +1388,36 @@ function App() {
                     fontSize: 'min(2.5vw, 14px)'
                   }} onClick={async () => {
                     setError(null);
+                    setTxLog((prev) => prev + '\n[Info] Testing Clarinet Simnet connection...');
+                    
                     try {
-                      // Test Clarinet Simnet connection
-                      const r = await fetch(`${DEVNET_RPC}/v2/info`);
+                      const controller = new AbortController();
+                      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+                      
+                      const r = await fetch(`${DEVNET_RPC}/v2/info`, { 
+                        signal: controller.signal 
+                      });
+                      
+                      clearTimeout(timeoutId);
+                      
+                      if (!r.ok) {
+                        throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+                      }
+                      
                       const j = await r.json();
-                      setTxLog((prev) => prev + '\n[simnet-info] ' + JSON.stringify(j));
+                      setTxLog((prev) => prev + '\n[Success] Simnet connection successful: ' + JSON.stringify(j));
                     } catch (e: any) {
                       const errorMsg = e?.message || String(e);
-                      setTxLog((prev) => prev + `\n[Error] Simnet connection failed: ${errorMsg}`);
-                      setError(`Simnet connection failed: ${errorMsg}`);
+                      if (errorMsg.includes('abort')) {
+                        setTxLog((prev) => prev + '\n[Error] Simnet connection timeout - Clarinet may not be running');
+                        setError('Simnet connection timeout. Please start Clarinet with: clarinet console');
+                      } else if (errorMsg.includes('fetch')) {
+                        setTxLog((prev) => prev + '\n[Error] Cannot connect to Simnet - Clarinet is not running');
+                        setError('Clarinet Simnet is not running. Please start it with: clarinet console');
+                      } else {
+                        setTxLog((prev) => prev + `\n[Error] Simnet connection failed: ${errorMsg}`);
+                        setError(`Simnet connection failed: ${errorMsg}`);
+                      }
                     }
                   }}>
                     🌐 Test Simnet Connection
@@ -1079,16 +1499,45 @@ function App() {
                   fontSize: 'min(2.5vw, 14px)'
                 }} onClick={async () => {
                   setError(null);
+                  setTxLog((prev) => prev + '\n[Info] Attempting to register work via signer server...');
+                  
                   try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout for blockchain tx
+                    
                     const r = await fetch(`${SIGNER_URL}/register-work`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ uri: 'ipfs://demo-cid' })
+                      body: JSON.stringify({ uri: 'ipfs://demo-cid' }),
+                      signal: controller.signal
                     });
+                    
+                    clearTimeout(timeoutId);
+                    
+                    if (!r.ok) {
+                      const errorText = await r.text();
+                      throw new Error(`HTTP ${r.status}: ${r.statusText} - ${errorText}`);
+                    }
+                    
                     const j = await r.json();
-                    setTxLog((prev) => prev + '\n[register-work] ' + JSON.stringify(j));
+                    setTxLog((prev) => prev + '\n[Success] Work registered successfully: ' + JSON.stringify(j));
+                    
+                    // Show success message
+                    setSuccessMessage('🎨 Work registered successfully on blockchain!');
+                    setTimeout(() => setSuccessMessage(null), 5000);
+                    
                   } catch (e: any) {
-                    setError(String(e?.message || e));
+                    const errorMsg = e?.message || String(e);
+                    if (errorMsg.includes('abort')) {
+                      setTxLog((prev) => prev + '\n[Error] Work registration timeout - check signer server and network');
+                      setError('Work registration timeout. Please check signer server and network connection.');
+                    } else if (errorMsg.includes('fetch')) {
+                      setTxLog((prev) => prev + '\n[Error] Cannot connect to signer server - server is not running');
+                      setError('Signer server is not running. Please start it with: cd server && npm run dev');
+                    } else {
+                      setTxLog((prev) => prev + '\n[Error] Work registration failed: ' + errorMsg);
+                      setError('Work registration failed: ' + errorMsg);
+                    }
                   }
                 }}>
                   🎨 Register Work
@@ -1106,16 +1555,45 @@ function App() {
                   fontSize: 'min(2.5vw, 14px)'
                 }} onClick={async () => {
                   setError(null);
+                  setTxLog((prev) => prev + '\n[Info] Attempting to create license template via signer server...');
+                  
                   try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout for blockchain tx
+                    
                     const r = await fetch(`${SIGNER_URL}/create-template`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ price: 1000, duration: 144, terms: 'weekly use rights' })
+                      body: JSON.stringify({ price: 1000, duration: 144, terms: 'weekly use rights' }),
+                      signal: controller.signal
                     });
+                    
+                    clearTimeout(timeoutId);
+                    
+                    if (!r.ok) {
+                      const errorText = await r.text();
+                      throw new Error(`HTTP ${r.status}: ${r.statusText} - ${errorText}`);
+                    }
+                    
                     const j = await r.json();
-                    setTxLog((prev) => prev + '\n[create-template] ' + JSON.stringify(j));
+                    setTxLog((prev) => prev + '\n[Success] License template created successfully: ' + JSON.stringify(j));
+                    
+                    // Show success message
+                    setSuccessMessage('📋 License template created successfully on blockchain!');
+                    setTimeout(() => setSuccessMessage(null), 5000);
+                    
                   } catch (e: any) {
-                    setError(String(e?.message || e));
+                    const errorMsg = e?.message || String(e);
+                    if (errorMsg.includes('abort')) {
+                      setTxLog((prev) => prev + '\n[Error] Template creation timeout - check signer server and network');
+                      setError('Template creation timeout. Please check signer server and network connection.');
+                    } else if (errorMsg.includes('fetch')) {
+                      setTxLog((prev) => prev + '\n[Error] Cannot connect to signer server - server is not running');
+                      setError('Signer server is not running. Please start it with: cd server && npm run dev');
+                    } else {
+                      setTxLog((prev) => prev + '\n[Error] Template creation failed: ' + errorMsg);
+                      setError('Template creation failed: ' + errorMsg);
+                    }
                   }
                 }}>
                   📋 Create Template
@@ -1132,20 +1610,92 @@ function App() {
                   fontSize: 'min(2.5vw, 14px)'
                 }} onClick={async () => {
                   setError(null);
+                  setTxLog((prev) => prev + '\n[Info] Attempting to purchase license via signer server...');
+                  
                   try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout for blockchain tx
+                    
                     const r = await fetch(`${SIGNER_URL}/purchase`, {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ templateId: 1, workId: 1, uri: 'license://u1' })
+                      body: JSON.stringify({ templateId: 1, workId: 1, uri: 'license://u1' }),
+                      signal: controller.signal
                     });
+                    
+                    clearTimeout(timeoutId);
+                    
+                    if (!r.ok) {
+                      const errorText = await r.text();
+                      throw new Error(`HTTP ${r.status}: ${r.statusText} - ${errorText}`);
+                    }
+                    
                     const j = await r.json();
-                    setTxLog((prev) => prev + '\n[purchase] ' + JSON.stringify(j));
+                    setTxLog((prev) => prev + '\n[Success] License purchased successfully: ' + JSON.stringify(j));
+                    
+                    // Show success message
+                    setSuccessMessage('🛒 License purchased successfully on blockchain!');
+                    setTimeout(() => setSuccessMessage(null), 5000);
+                    
                   } catch (e: any) {
-                    setError(String(e?.message || e));
+                    const errorMsg = e?.message || String(e);
+                    if (errorMsg.includes('abort')) {
+                      setTxLog((prev) => prev + '\n[Error] License purchase timeout - check signer server and network');
+                      setError('License purchase timeout. Please check signer server and network connection.');
+                    } else if (errorMsg.includes('fetch')) {
+                      setTxLog((prev) => prev + '\n[Error] Cannot connect to signer server - server is not running');
+                      setError('Signer server is not running. Please start it with: cd server && npm run dev');
+                    } else {
+                      setTxLog((prev) => prev + '\n[Error] License purchase failed: ' + errorMsg);
+                      setError('License purchase failed: ' + errorMsg);
+                    }
                   }
                 }}>
                   🛒 Purchase License
                 </button>
+              </div>
+              
+              {/* Troubleshooting Guide */}
+              <div style={{
+                background: 'rgba(255,255,255,0.05)',
+                borderRadius: '2vh',
+                padding: '3vh',
+                border: '0.1vh solid rgba(139,92,246,0.3)',
+                height: 'fit-content',
+                flex: '1 1 400px',
+                minWidth: '300px',
+                maxWidth: '500px'
+              }}>
+                <h3 style={{ color: '#8b5cf6', marginBottom: '2vh', fontSize: 'min(4vw, 1.5rem)' }}>🔧 Troubleshooting</h3>
+                
+                <div style={{ marginBottom: '2vh' }}>
+                  <h4 style={{ color: '#00ff88', marginBottom: '1vh', fontSize: 'min(3vw, 1.1rem)' }}>Common Issues & Solutions</h4>
+                  
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <span style={{ color: '#ff6b6b', fontWeight: 'bold' }}>❌ Signer Server Not Running:</span>
+                    <p style={{ color: '#ccc', margin: '0.5vh 0 0 0', fontSize: 'min(2.5vw, 12px)' }}>
+                      Run: <code style={{ background: 'rgba(0,0,0,0.3)', padding: '0.2vh 0.5vh', borderRadius: '0.3vh' }}>cd server && npm run dev</code>
+                    </p>
+                  </div>
+                  
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <span style={{ color: '#ff6b6b', fontWeight: 'bold' }}>❌ Clarinet Not Running:</span>
+                    <p style={{ color: '#ccc', margin: '0.5vh 0 0 0', fontSize: 'min(2.5vw, 12px)' }}>
+                      Run: <code style={{ background: 'rgba(0,0,0,0.3)', padding: '0.2vh 0.5vh', borderRadius: '0.3vh' }}>clarinet console</code>
+                    </p>
+                  </div>
+                  
+                  <div style={{ marginBottom: '1.5vh' }}>
+                    <span style={{ color: '#ff6b6b', fontWeight: 'bold' }}>❌ Contract Not Deployed:</span>
+                    <p style={{ color: '#ccc', margin: '0.5vh 0 0 0', fontSize: 'min(2.5vw, 12px)' }}>
+                      Run: <code style={{ background: 'rgba(0,0,0,0.3)', padding: '0.2vh 0.5vh', borderRadius: '0.3vh' }}>clarinet deploy</code>
+                    </p>
+                  </div>
+                </div>
+                
+                <div style={{ fontSize: 'min(2vw, 11px)', color: '#666', textAlign: 'center' }}>
+                  💡 Check the transaction log below for detailed error messages and status updates
+                </div>
               </div>
             </div>
           </div>
@@ -1277,9 +1827,535 @@ function App() {
             © 2024 Licensio. Built on Stacks blockchain with Clarity smart contracts.
           </div>
         </div>
-      </footer>
-    </div>
-  )
-}
+                        </footer>
+
+                  {/* License Template Modal */}
+                  {templateModalOpen && (
+                    <div style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'rgba(0,0,0,0.8)',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      zIndex: 1000,
+                      padding: '2vh'
+                    }}>
+                      <div style={{
+                        background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%)',
+                        borderRadius: '2vh',
+                        padding: '4vh',
+                        maxWidth: 'min(90vw, 600px)',
+                        width: '100%',
+                        border: '0.2vh solid #00ff88',
+                        position: 'relative'
+                      }}>
+                        {/* Close button */}
+                        <button
+                          onClick={closeTemplateModal}
+                          style={{
+                            position: 'absolute',
+                            top: '2vh',
+                            right: '2vh',
+                            background: 'none',
+                            border: 'none',
+                            color: '#888',
+                            fontSize: '1.5rem',
+                            cursor: 'pointer',
+                            padding: '0.5vh'
+                          }}
+                        >
+                          ✕
+                        </button>
+
+                        <h3 style={{
+                          color: '#00ff88',
+                          fontSize: 'min(4vw, 1.5rem)',
+                          marginBottom: '2vh',
+                          textAlign: 'center'
+                        }}>
+                          {templateModalMode === 'create' && '📋 Create New License Template'}
+                          {templateModalMode === 'edit' && '✏️ Edit License Template'}
+                          {templateModalMode === 'view' && '👁️ View License Template'}
+                        </h3>
+
+                        {/* Template Form */}
+                        {(templateModalMode === 'create' || templateModalMode === 'edit') && (
+                          <div style={{ marginBottom: '3vh' }}>
+                            <div style={{ marginBottom: '2vh' }}>
+                              <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>
+                                Template Name
+                              </label>
+                              <input
+                                type="text"
+                                placeholder="e.g., Commercial License, Educational Use, Personal License"
+                                value={licenseTemplate.name}
+                                onChange={(e) => setLicenseTemplate(prev => ({ ...prev, name: e.target.value }))}
+                                style={{
+                                  width: '100%',
+                                  padding: '1.2vh',
+                                  borderRadius: '1vh',
+                                  border: '0.2vh solid #00ff88',
+                                  background: 'rgba(0,0,0,0.7)',
+                                  color: '#ffffff',
+                                  fontSize: 'min(2.5vw, 14px)',
+                                  boxSizing: 'border-box'
+                                }}
+                              />
+                            </div>
+
+                            <div style={{ marginBottom: '2vh' }}>
+                              <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>
+                                Duration (blocks)
+                              </label>
+                              <input
+                                type="number"
+                                placeholder="144 (1 day), 1008 (1 week), 4320 (1 month)"
+                                value={licenseTemplate.duration}
+                                onChange={(e) => setLicenseTemplate(prev => ({ ...prev, duration: e.target.value }))}
+                                style={{
+                                  width: '100%',
+                                  padding: '1.2vh',
+                                  borderRadius: '1vh',
+                                  border: '0.2vh solid #00ff88',
+                                  background: 'rgba(0,0,0,0.7)',
+                                  color: '#ffffff',
+                                  fontSize: 'min(2.5vw, 14px)',
+                                  boxSizing: 'border-box'
+                                }}
+                              />
+                              <div style={{ fontSize: 'min(2vw, 11px)', color: '#666', marginTop: '0.5vh' }}>
+                                💡 144 blocks ≈ 1 day, 1008 blocks ≈ 1 week, 4320 blocks ≈ 1 month
+                              </div>
+                            </div>
+
+                            <div style={{ marginBottom: '2vh' }}>
+                              <label style={{ display: 'block', marginBottom: '0.8vh', color: '#8b5cf6', fontSize: 'min(2.5vw, 14px)' }}>
+                                License Terms & Conditions
+                              </label>
+                              <textarea
+                                placeholder="Describe the terms, restrictions, and conditions for this license type..."
+                                rows={4}
+                                value={licenseTemplate.terms}
+                                onChange={(e) => setLicenseTemplate(prev => ({ ...prev, terms: e.target.value }))}
+                                style={{
+                                  width: '100%',
+                                  padding: '1.2vh',
+                                  borderRadius: '1vh',
+                                  border: '0.2vh solid #00ff88',
+                                  background: 'rgba(0,0,0,0.7)',
+                                  color: '#ffffff',
+                                  resize: 'vertical',
+                                  fontSize: 'min(2.5vw, 14px)',
+                                  boxSizing: 'border-box'
+                                }}
+                              />
+                            </div>
+
+                            <button
+                              onClick={templateModalMode === 'create' ? createLicenseTemplate : updateLicenseTemplate}
+                              style={{
+                                width: '100%',
+                                padding: '1.5vh',
+                                background: templateModalMode === 'create' 
+                                  ? 'linear-gradient(45deg, #00ff88, #8b5cf6)' 
+                                  : 'linear-gradient(45deg, #8b5cf6, #00ff88)',
+                                border: 'none',
+                                borderRadius: '1.5vh',
+                                color: '#000',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                fontSize: 'min(3vw, 16px)'
+                              }}
+                            >
+                              {templateModalMode === 'create' ? '✨ Create Template' : '💾 Update Template'}
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Template View */}
+                        {templateModalMode === 'view' && editingTemplate && (
+                          <div style={{ marginBottom: '3vh' }}>
+                            <div style={{
+                              background: 'rgba(255,255,255,0.05)',
+                              borderRadius: '1.5vh',
+                              padding: '2vh',
+                              marginBottom: '2vh'
+                            }}>
+                              <h4 style={{ color: '#ffffff', marginBottom: '1vh', fontSize: 'min(3.5vw, 1.3rem)' }}>
+                                {editingTemplate.name}
+                              </h4>
+                              
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1vh' }}>
+                                <span style={{ color: '#00ff88', fontWeight: 'bold' }}>
+                                  Duration: {editingTemplate.duration} blocks
+                                </span>
+                                <span style={{ 
+                                  background: 'rgba(139,92,246,0.2)', 
+                                  padding: '0.5vh 1vh', 
+                                  borderRadius: '1vh', 
+                                  fontSize: 'min(2.5vw, 12px)',
+                                  color: '#8b5cf6'
+                                }}>
+                                  {editingTemplate.usageCount} uses
+                                </span>
+                              </div>
+                              
+                              <div style={{ marginBottom: '1vh' }}>
+                                <span style={{ color: '#8b5cf6', fontSize: 'min(2.5vw, 12px)' }}>Terms:</span>
+                                <p style={{ color: '#ccc', margin: '0.5vh 0 0 0', lineHeight: '1.4' }}>
+                                  {editingTemplate.terms}
+                                </p>
+                              </div>
+                              
+                              <div style={{ fontSize: 'min(2vw, 11px)', color: '#666' }}>
+                                Created: {editingTemplate.createdAt.toLocaleDateString()}
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '1vh' }}>
+                              <button
+                                onClick={() => editLicenseTemplate(editingTemplate)}
+                                style={{
+                                  flex: 1,
+                                  padding: '1.2vh',
+                                  background: '#00ff88',
+                                  border: 'none',
+                                  borderRadius: '1vh',
+                                  color: '#000',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  fontSize: 'min(2.5vw, 14px)'
+                                }}
+                              >
+                                ✏️ Edit Template
+                              </button>
+                              <button
+                                onClick={() => deleteLicenseTemplate(editingTemplate.id)}
+                                style={{
+                                  flex: 1,
+                                  padding: '1.2vh',
+                                  background: '#ff6b6b',
+                                  border: 'none',
+                                  borderRadius: '1vh',
+                                  color: '#ffffff',
+                                  fontWeight: 'bold',
+                                  cursor: 'pointer',
+                                  fontSize: 'min(2.5vw, 14px)'
+                                }}
+                              >
+                                🗑️ Delete Template
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* License Modal */}
+                  {licenseModalOpen && (
+                    <div style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: 'rgba(0,0,0,0.8)',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      zIndex: 1000,
+                      padding: '2vh'
+                    }}>
+                      <div style={{
+                        background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%)',
+                        borderRadius: '2vh',
+                        padding: '4vh',
+                        maxWidth: 'min(90vw, 500px)',
+                        width: '100%',
+                        border: '0.2vh solid #00ff88',
+                        position: 'relative'
+                      }}>
+                        {/* Close button */}
+                        <button
+                          onClick={closeLicenseModal}
+                          style={{
+                            position: 'absolute',
+                            top: '2vh',
+                            right: '2vh',
+                            background: 'none',
+                            border: 'none',
+                            color: '#888',
+                            fontSize: '1.5rem',
+                            cursor: 'pointer',
+                            padding: '0.5vh'
+                          }}
+                        >
+                          ✕
+                        </button>
+
+                        <h3 style={{
+                          color: '#00ff88',
+                          fontSize: 'min(4vw, 1.5rem)',
+                          marginBottom: '2vh',
+                          textAlign: 'center'
+                        }}>
+                          🚀 License IP
+                        </h3>
+
+                        {licensingIP && (
+                          <div style={{ marginBottom: '3vh' }}>
+                            <div style={{
+                              background: 'rgba(255,255,255,0.05)',
+                              borderRadius: '1.5vh',
+                              padding: '2vh',
+                              marginBottom: '2vh'
+                            }}>
+                              <h4 style={{ color: '#ffffff', marginBottom: '1vh' }}>{licensingIP.title}</h4>
+                              <p style={{ color: '#ccc', fontSize: 'min(2.5vw, 14px)', marginBottom: '1vh' }}>{licensingIP.description}</p>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ color: '#00ff88', fontWeight: 'bold' }}>Price: ${licensingIP.price} STX</span>
+                                <span style={{ 
+                                  background: licensingIP.type === 'music' ? '#8b5cf6' : 
+                                             licensingIP.type === 'art' ? '#00ff88' : 
+                                             licensingIP.type === 'code' ? '#ff6b6b' : '#8b5cf6', 
+                                  padding: '0.5vh 1vh', 
+                                  borderRadius: '1vh', 
+                                  fontSize: 'min(2.5vw, 12px)' 
+                                }}>
+                                  {licensingIP.type === 'music' ? '🎵 Music' : 
+                                   licensingIP.type === 'art' ? '🎨 Art' : 
+                                   licensingIP.type === 'code' ? '💻 Code' : '✍️ Writing'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* License Template Selection */}
+                            {licenseTemplates.length > 0 && (
+                              <div style={{ marginBottom: '2vh' }}>
+                                <label style={{ 
+                                  display: 'block', 
+                                  marginBottom: '0.8vh', 
+                                  color: '#8b5cf6', 
+                                  fontSize: 'min(2.5vw, 14px)' 
+                                }}>
+                                  📋 Select License Template (Optional)
+                                </label>
+                                <select
+                                  onChange={(e) => {
+                                    const selectedId = parseInt(e.target.value);
+                                    const template = licenseTemplates.find(t => t.id === selectedId);
+                                    setLicensingIP((prev: any) => ({ ...prev, selectedTemplate: template }));
+                                  }}
+                                  style={{
+                                    width: '100%',
+                                    padding: '1vh',
+                                    borderRadius: '0.8vh',
+                                    border: '0.2vh solid #8b5cf6',
+                                    background: 'rgba(0,0,0,0.7)',
+                                    color: '#ffffff',
+                                    fontSize: 'min(2.5vw, 13px)',
+                                    boxSizing: 'border-box'
+                                  }}
+                                >
+                                  <option value="">No template (Standard license)</option>
+                                  {licenseTemplates.map((template) => (
+                                    <option key={template.id} value={template.id}>
+                                      {template.name} - {template.duration} blocks
+                                    </option>
+                                  ))}
+                                </select>
+                                {licensingIP.selectedTemplate && (
+                                  <div style={{
+                                    background: 'rgba(139,92,246,0.1)',
+                                    borderRadius: '0.8vh',
+                                    padding: '1vh',
+                                    marginTop: '1vh',
+                                    border: '0.1vh solid rgba(139,92,246,0.3)'
+                                  }}>
+                                    <p style={{ color: '#8b5cf6', margin: '0 0 0.5vh 0', fontSize: 'min(2vw, 11px)' }}>
+                                      <strong>Selected Template:</strong> {licensingIP.selectedTemplate.name}
+                                    </p>
+                                    <p style={{ color: '#ccc', margin: '0 0 0.5vh 0', fontSize: 'min(2vw, 11px)' }}>
+                                      Duration: {licensingIP.selectedTemplate.duration} blocks
+                                    </p>
+                                    <p style={{ color: '#ccc', margin: 0, fontSize: 'min(2vw, 11px)' }}>
+                                      Terms: {licensingIP.selectedTemplate.terms}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Transaction Status */}
+                            {transactionStatus === 'idle' && (
+                              <div style={{ textAlign: 'center' }}>
+                                <p style={{ color: '#888', marginBottom: '2vh' }}>
+                                  Click "Purchase License" to complete your transaction
+                                </p>
+                                <button
+                                  onClick={executeLicenseTransaction}
+                                  style={{
+                                    padding: '1.5vh 3vh',
+                                    background: 'linear-gradient(45deg, #00ff88, #8b5cf6)',
+                                    border: 'none',
+                                    borderRadius: '1.5vh',
+                                    color: '#000',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    fontSize: 'min(3vw, 16px)',
+                                    width: '100%'
+                                  }}
+                                >
+                                  💳 Purchase License
+                                </button>
+                              </div>
+                            )}
+
+                            {transactionStatus === 'pending' && (
+                              <div style={{ textAlign: 'center' }}>
+                                <div style={{
+                                  width: '4vh',
+                                  height: '4vh',
+                                  border: '0.3vh solid #00ff88',
+                                  borderTop: '0.3vh solid transparent',
+                                  borderRadius: '50%',
+                                  animation: 'spin 1s linear infinite',
+                                  margin: '0 auto 2vh auto'
+                                }}></div>
+                                <p style={{ color: '#00ff88', marginBottom: '1vh' }}>
+                                  Processing transaction...
+                                </p>
+                                <p style={{ color: '#888', fontSize: 'min(2.5vw, 14px)' }}>
+                                  Please wait while we confirm your purchase on the blockchain
+                                </p>
+                              </div>
+                            )}
+
+                            {transactionStatus === 'success' && (
+                              <div style={{ textAlign: 'center' }}>
+                                <div style={{
+                                  width: '6vh',
+                                  height: '6vh',
+                                  background: '#00ff88',
+                                  borderRadius: '50%',
+                                  display: 'flex',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  margin: '0 auto 2vh auto',
+                                  fontSize: '2rem'
+                                }}>
+                                  ✅
+                                </div>
+                                <h4 style={{ color: '#00ff88', marginBottom: '1vh' }}>
+                                  License Purchased Successfully!
+                                </h4>
+                                <p style={{ color: '#ccc', marginBottom: '2vh' }}>
+                                  You now have the rights to use this IP according to the license terms.
+                                </p>
+                                {transactionHash && (
+                                  <div style={{
+                                    background: 'rgba(0,255,136,0.1)',
+                                    borderRadius: '1vh',
+                                    padding: '1vh',
+                                    marginBottom: '2vh',
+                                    wordBreak: 'break-all'
+                                  }}>
+                                    <p style={{ color: '#00ff88', fontSize: 'min(2.5vw, 12px)', margin: '0 0 0.5vh 0' }}>
+                                      Transaction Hash:
+                                    </p>
+                                    <p style={{ color: '#ccc', fontSize: 'min(2.5vw, 11px)', margin: 0 }}>
+                                      {transactionHash}
+                                    </p>
+                                  </div>
+                                )}
+                                <button
+                                  onClick={closeLicenseModal}
+                                  style={{
+                                    padding: '1.5vh 3vh',
+                                    background: '#8b5cf6',
+                                    border: 'none',
+                                    borderRadius: '1.5vh',
+                                    color: '#ffffff',
+                                    fontWeight: 'bold',
+                                    cursor: 'pointer',
+                                    fontSize: 'min(3vw, 16px)',
+                                    width: '100%'
+                                  }}
+                                >
+                                  🎉 Close
+                                </button>
+                              </div>
+                            )}
+
+                            {transactionStatus === 'failed' && (
+                              <div style={{ textAlign: 'center' }}>
+                                <div style={{
+                                  width: '6vh',
+                                  height: '6vh',
+                                  background: '#ff6b6b',
+                                  borderRadius: '50%',
+                                  display: 'flex',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  margin: '0 auto 2vh auto',
+                                  fontSize: '2rem'
+                                }}>
+                                  ❌
+                                </div>
+                                <h4 style={{ color: '#ff6b6b', marginBottom: '1vh' }}>
+                                  Transaction Failed
+                                </h4>
+                                <p style={{ color: '#ccc', marginBottom: '2vh' }}>
+                                  Your license purchase could not be completed. Please try again.
+                                </p>
+                                <div style={{ display: 'flex', gap: '1vh' }}>
+                                  <button
+                                    onClick={executeLicenseTransaction}
+                                    style={{
+                                      padding: '1.5vh 3vh',
+                                      background: '#00ff88',
+                                      border: 'none',
+                                      borderRadius: '1.5vh',
+                                      color: '#000',
+                                      fontWeight: 'bold',
+                                      cursor: 'pointer',
+                                      fontSize: 'min(3vw, 16px)',
+                                      flex: 1
+                                    }}
+                                  >
+                                    🔄 Retry
+                                  </button>
+                                  <button
+                                    onClick={closeLicenseModal}
+                                    style={{
+                                      padding: '1.5vh 3vh',
+                                      background: '#ff6b6b',
+                                      border: 'none',
+                                      borderRadius: '1.5vh',
+                                      color: '#ffffff',
+                                      fontWeight: 'bold',
+                                      cursor: 'pointer',
+                                      fontSize: 'min(3vw, 16px)',
+                                      flex: 1
+                                    }}
+                                  >
+                                    ❌ Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            }
 
 export default App
