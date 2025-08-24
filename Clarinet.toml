@@ -1,14 +1,16 @@
 [project]
 name = 'new_contract'
-description = ''
+description = 'Licensio - Unified IP Licensing and Wallet Management Platform'
 authors = []
 telemetry = true
 cache_dir = './.cache'
 requirements = []
-[contracts.ip-licensing-v2]
-path = 'contracts/ip-licensing-v2.clar'
+
+[contracts.licensio-unified]
+path = 'contracts/licensio-unified-fixed.clar'
 clarity_version = 3
 epoch = 'latest'
+
 [repl.analysis]
 passes = ['check_checker']
 

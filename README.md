@@ -1,203 +1,208 @@
-# 🎨 Licensio - IP Licensing Platform
+# Licensio - Unified IP Licensing Smart Contract
 
-> **Empowering creators with blockchain-powered IP licensing on the Stacks blockchain**
+A comprehensive Clarity smart contract for intellectual property licensing and wallet management on the Stacks blockchain.
 
-Licensio is a decentralized platform that enables creators to tokenize and license their intellectual property using Clarity smart contracts on the Stacks blockchain. From music and art to code and writing, creators can monetize their work through automated, trustless licensing.
+## 🎯 Overview
+
+Licensio is a unified smart contract that enables creators to register, license, and monetize their intellectual property while providing integrated wallet management functionality. Built entirely in Clarity for the Stacks blockchain, it offers a trustless, decentralized solution for IP protection and licensing.
 
 ## ✨ Features
 
-### 🏪 **Marketplace**
-- **Dynamic IP Discovery**: Search and filter intellectual property by type, price, and content
-- **Real-time Filtering**: Instant search results with responsive UI
-- **License Management**: Streamlined licensing process for buyers
+### 🏦 Wallet Management
+- **Create & Manage Wallets**: Full STX wallet lifecycle management
+- **Token Operations**: Deposit, withdraw, and transfer STX tokens
+- **Security Controls**: Multi-level security settings and event logging
+- **Transaction History**: Complete audit trail of all wallet activities
 
-### 🎨 **Creator Studio**
-- **IP Upload**: Register new intellectual property on the blockchain
-- **License Templates**: Create customizable licensing terms
-- **Portfolio Management**: Track your IP assets and licensing revenue
+### 📜 IP Licensing System
+- **Work Registration**: Register any type of intellectual property on-chain
+- **License Templates**: Create flexible licensing terms with custom pricing
+- **Automated Licensing**: Trustless license purchase and activation
+- **Content Protection**: Network-aware IP protection (mainnet/testnet)
+- **License Management**: Full lifecycle management including revocation
 
-### ⚙️ **Admin Panel**
-- **Contract Status**: Monitor blockchain contract health
-- **Quick Actions**: Register works, create templates, and purchase licenses
-- **Transaction Logging**: Real-time blockchain interaction tracking
+### 🔒 Security & Access Control
+- **Role-Based Access**: Creator and buyer role management
+- **Authorization Checks**: Comprehensive permission validation
+- **Emergency Controls**: Contract pause functionality for critical situations
+- **Data Integrity**: Input validation and error handling
 
-### 🔗 **Blockchain Integration**
-- **Clarity Smart Contracts**: Built on Stacks blockchain
-- **Automated Licensing**: Trustless, automated license execution
-- **NFT Standards**: SIP-009 compatible token implementation
+## 🏗️ Smart Contract Architecture
 
-## 🚀 Quick Start
+### Core Data Structures
+```clarity
+;; Wallet Management
+(define-map wallet-data principal (tuple ...))
+(define-map transaction-history principal (list ...))
+(define-map security-events principal (list ...))
+
+;; IP Licensing
+(define-map ip-works uint (tuple ...))
+(define-map license-templates uint (tuple ...))
+(define-map licenses uint (tuple ...))
+```
+
+### Key Functions
+
+#### Wallet Operations
+- `create-wallet` - Initialize new STX wallet
+- `deposit-stx` - Add STX to wallet balance
+- `withdraw-stx` - Remove STX from wallet
+- `transfer-stx` - Send STX between wallets
+- `update-security-level` - Modify wallet security settings
+
+#### IP Licensing Operations
+- `register-work` - Register new intellectual property
+- `create-template` - Define licensing terms and pricing
+- `purchase-license` - Buy license with STX payment
+- `revoke-license` - Deactivate existing license
+- `get-ip-work` - Retrieve work details
+
+#### Utility Functions
+- `get-contract-stats` - View platform statistics
+- `emergency-pause` - Emergency contract controls
+- `wallet-exists` - Check wallet status
+
+## 🎮 Supported Work Types
+
+- **`code`** - Software, algorithms, and code libraries
+- **`design`** - Graphics, UI/UX designs, and visual assets  
+- **`template`** - Reusable templates and frameworks
+- **`asset`** - Digital assets and media files
+
+## 💰 Economic Model
+
+### Transaction Fees
+- **Minimum STX Amount**: 1 STX (1,000,000 microSTX)
+- **License Pricing**: Creator-defined pricing in STX
+- **Network Support**: Mainnet (real STX) and Testnet (test STX)
+
+### Security Levels
+- **Level 1**: Basic security (default)
+- **Level 2**: Enhanced protection
+- **Level 3**: Maximum security controls
+
+## 🔧 Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| u1001 | `ERR-WALLET-EXISTS` | Wallet already exists for user |
+| u1002 | `ERR-WALLET-NOT-FOUND` | Wallet not found |
+| u1003 | `ERR-INSUFFICIENT-BALANCE` | Insufficient STX balance |
+| u1004 | `ERR-INVALID-AMOUNT` | Invalid transaction amount |
+| u1005 | `ERR-UNAUTHORIZED` | Access denied |
+| u1006 | `ERR-INVALID-SECURITY-LEVEL` | Invalid security level |
+| u1007 | `ERR-WORK-NOT-FOUND` | IP work not found |
+| u1008 | `ERR-TEMPLATE-NOT-FOUND` | License template not found |
+| u1009 | `ERR-LICENSE-NOT-FOUND` | License not found |
+| u1011 | `ERR-INVALID-WORK-TYPE` | Invalid work type |
+| u1012 | `ERR-MAX-WORKS-REACHED` | Maximum works limit reached |
+
+## 🚀 Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v16 or higher)
-- [Clarinet](https://docs.hiro.so/clarinet/getting-started) (latest version)
-- [Git](https://git-scm.com/)
+- [Clarinet](https://docs.hiro.so/stacks/clarinet) installed
+- Basic understanding of Clarity and Stacks blockchain
 
-### Installation
+### Quick Start
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/licensio.git
+cd licensio
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/licensio.git
-   cd licensio
-   ```
+# Verify contract syntax
+clarinet check
 
-2. **Install dependencies**
-   ```bash
-   # Install web dependencies
-   cd web
-   npm install
-   
-   # Install server dependencies
-   cd ../server
-   npm install
-   ```
+# Run tests
+clarinet test
 
-3. **Set up environment variables**
-   ```bash
-   # In server/.env
-   API_URL=http://localhost:20443
-   CONTRACT=ip-licensing-v2
-   PORT=8788
-   DEPLOYER=ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM
-   BUYER_PRIV=your_private_key_here
-   ```
-
-4. **Deploy smart contracts**
-   ```bash
-   clarinet console
-   # In the console:
-   clarinet deploy
-   ```
-
-5. **Start the services**
-   ```bash
-   # Terminal 1: Start Clarinet Simnet
-   clarinet console
-   
-   # Terminal 2: Start signer server
-   cd server
-   npm run dev
-   
-   # Terminal 3: Start web frontend
-   cd web
-   npm run dev
-   ```
-
-6. **Open your browser**
-   Navigate to `http://localhost:5173` to access Licensio
-
-## 🏗️ Architecture
-
-### **Frontend (React + TypeScript)**
-- **Modern UI/UX**: Responsive design with neon green and purple theme
-- **State Management**: React hooks for dynamic state
-- **Real-time Updates**: Live transaction logging and status updates
-
-### **Backend (Node.js + Express)**
-- **Signer Server**: Handles private key management and transaction signing
-- **API Integration**: Connects to Stacks blockchain via HTTP API
-- **Security**: Environment-based key management
-
-### **Smart Contracts (Clarity)**
-- **IP Registration**: Tokenize intellectual property as NFTs
-- **License Templates**: Configurable licensing terms
-- **Automated Execution**: Trustless license purchase and activation
-
-## 📁 Project Structure
-
-```
-licensio/
-├── contracts/           # Clarity smart contracts
-│   └── ip-licensing-v2.clar
-├── web/                # React frontend
-│   ├── src/
-│   ├── public/
-│   └── package.json
-├── server/             # Node.js signer server
-│   ├── src/
-│   └── package.json
-├── tests/              # Contract tests
-├── Clarinet.toml      # Clarinet configuration
-└── README.md
+# Start local blockchain
+clarinet console
 ```
 
-## 🔧 Configuration
+### Contract Deployment
+```bash
+# Deploy to simnet (local testing)
+clarinet deploy --network=simnet
 
-### **Clarinet Settings**
-- **Network**: Simnet (development)
-- **Port**: 20443 (HTTP API)
-- **Contract**: `ip-licensing-v2`
+# Deploy to testnet
+clarinet deploy --network=testnet
 
-### **Server Settings**
-- **Port**: 8788
-- **API**: Connects to Clarinet Simnet
-- **Keys**: Environment-based configuration
-
-### **Frontend Settings**
-- **Port**: 5173 (Vite dev server)
-- **API**: Connects to local signer server
-- **Theme**: Neon green (#00ff88) and purple (#8b5cf6)
+# Deploy to mainnet
+clarinet deploy --network=mainnet
+```
 
 ## 🧪 Testing
 
-### **Smart Contract Tests**
-```bash
-clarinet test
-```
+The project includes comprehensive test coverage across three test suites:
 
-### **Frontend Tests**
-```bash
-cd web
-npm test
-```
+### Core Functionality Tests (`licensio-unified.test.ts`)
+- Wallet creation, deposits, withdrawals, transfers
+- IP work registration and management
+- License template creation and management
+- License purchasing and revocation
+- Access control and authorization
 
-### **Integration Tests**
-```bash
-# Test signer server
-curl http://localhost:8788/info
+### Edge Cases & Error Handling (`licensio-edge-cases.test.ts`)
+- Boundary condition testing
+- Invalid input validation
+- Security and access control edge cases
+- Error recovery scenarios
 
-# Test Clarinet API
-curl http://localhost:20443/v2/info
-```
+### Integration Testing (`licensio-integration.test.ts`)
+- Complete creator workflows
+- End-to-end buyer journeys
+- Multi-user marketplace scenarios
+- Network-specific functionality
 
-## 🌐 Deployment
+## 📊 Contract Statistics
 
-### **Local Development**
-- Use Clarinet Simnet for development
-- Local signer server for transaction signing
-- Hot-reload frontend development
+The contract provides real-time statistics:
+- Total registered works
+- Total license templates
+- Total active licenses
+- Platform usage metrics
 
-### **Production Deployment**
-- Deploy to Stacks Testnet or Mainnet
-- Use secure key management
-- Configure production API endpoints
+## 🌐 Network Compatibility
 
-## 🤝 Contributing
+- **Stacks Mainnet**: Production deployment with real STX
+- **Stacks Testnet**: Testing environment with test STX
+- **Simnet**: Local development environment
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+## 🔐 Security Considerations
 
-## 📄 License
+- All functions include proper authorization checks
+- Input validation prevents malicious data
+- Emergency pause functionality for critical situations
+- Comprehensive error handling and recovery
+
+## 📝 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## 🤝 Contributing
 
-- [Hiro](https://www.hiro.so/) for Stacks blockchain infrastructure
-- [Clarinet](https://docs.hiro.so/clarinet/) for development tools
-- [Clarity](https://docs.stacks.co/write-smart-contracts/overview) smart contract language
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 🛠️ Built With
+
+- **Clarity** - Smart contract language for Stacks blockchain
+- **Clarinet** - Development environment and testing framework
+- **Stacks Blockchain** - Bitcoin-anchored blockchain for smart contracts
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/yourusername/licensio/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/licensio/discussions)
-- **Documentation**: [Project Wiki](https://github.com/yourusername/licensio/wiki)
+For questions and support:
+- [Stacks Documentation](https://docs.stacks.co/)
+- [Clarity Language Reference](https://docs.stacks.co/write-smart-contracts/overview)
+- [Clarinet Documentation](https://docs.hiro.so/stacks/clarinet)
 
 ---
 
-**Built with ❤️ on the Stacks blockchain**
-
-*Empowering creators, one license at a time.*
+**Empowering creators with decentralized IP licensing on Bitcoin's foundation.**
