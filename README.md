@@ -28,6 +28,8 @@ Licensio is a unified smart contract that enables creators to register, license,
 - **Data Integrity**: Input validation and error handling
 
 ## 🏗️ Smart Contract Architecture
+- contract identifier: STMQE0VXGW53TD21WVR3PVV8AYNG8DSZ3FHBY3YG.licensio-unified
+- contract screenshot: <img width="1439" height="760" alt="image" src="https://github.com/user-attachments/assets/6af23f0e-642a-4f4c-8416-60066246ca9b" />
 
 ### Core Data Structures
 ```clarity
